@@ -66,6 +66,10 @@ private final class FakeSimctl: ProcessExecutor {
                 return out(
                     "{\"devices\":{\"com.apple.CoreSimulator.SimRuntime.iOS-18-2\":[\(entries.joined(separator: ","))]}}"
                 )
+            case "listapps":
+                return out(
+                    #"{ "com.apple.Preferences" = { ApplicationType = System; }; "com.example.Host" = { ApplicationType = User; CFBundleIdentifier = "com.example.Host"; }; }"#
+                )
             default:
                 return out("")
             }
@@ -251,4 +255,50 @@ private func scratch() throws -> String {
     #expect(cleaned.failures.isEmpty)
     #expect(Set(simctl.devices.map(\.name)) == Set(["iPhone 16", "litmus-is-not-mine"] + pool.devices.map(\.name)))
     _ = await pool.teardown()
+}
+
+@Test func `a reusable pool is kept booted, reused by the next run, and its earlier apps are removed`() async throws {
+    let simctl = FakeSimctl(), root = try scratch()
+    defer { try? FileManager.default.removeItem(atPath: root) }
+    let model = template(simctl, state: "Booted")
+    let registry = root + "/registry"
+    let first = try #require(
+        try await SimulatorPool.reusable(
+            executor: simctl,
+            template: model,
+            count: 2,
+            directory: root,
+            registry: registry
+        )
+    )
+    #expect(simctl.log.filter { $0.first == "create" }.count == 2)
+    #expect(await first.teardown().isEmpty)
+    #expect(simctl.devices.filter { $0.name.hasPrefix("litmus-reuse-") && $0.state == "Booted" }.count == 2)
+    #expect(await SimulatorPool.recoverStale(executor: simctl, registry: registry, directory: root).isEmpty)
+    #expect(simctl.devices.count == 3, "a dead owner's reusable devices are not deleted")
+    let second = try #require(
+        try await SimulatorPool.reusable(
+            executor: simctl,
+            template: model,
+            count: 2,
+            directory: root,
+            registry: registry
+        )
+    )
+    #expect(simctl.log.filter { $0.first == "create" }.count == 2, "nothing new is made")
+    #expect(second.devices.map(\.udid) == first.devices.map(\.udid))
+    #expect(simctl.log.filter { $0 == ["uninstall", second.devices[0].udid, "com.example.Host"] }.count == 2)
+    #expect(!simctl.log.contains { $0.first == "uninstall" && $0.last == "com.apple.Preferences" })
+    // While a run holds it, another gets nil and makes its own pool.
+    #expect(
+        try await SimulatorPool.reusable(
+            executor: simctl,
+            template: model,
+            count: 2,
+            directory: root,
+            registry: registry
+        )
+            == nil
+    )
+    _ = await second.teardown()
 }

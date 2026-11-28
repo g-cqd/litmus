@@ -39,6 +39,8 @@ public struct RunOptions: Sendable {
     /// Simulators to test on at once, for an Xcode run on an iOS Simulator: Litmus makes this many (clones of the
     /// destination, booted together) and deletes them at the end. One uses the destination itself.
     public var simulators = 1
+    /// Keep the extra simulators booted across runs and reuse them (`--reuse-simulators`).
+    public var reuseSimulators = false
     /// Keep every Xcode result bundle; only each run's summary otherwise.
     public var keepResultBundles = false
     /// Test modules every mutant runs, instead of all of them (and instead of the per-mutant selection); empty runs

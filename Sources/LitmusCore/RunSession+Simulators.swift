@@ -21,9 +21,24 @@ extension RunSession {
     func startSimulatorPool(extraSimulators: Bool) {
         guard let device = resolvedDevice else { return }
         if extraSimulators, options.simulators > 1, poolTask == nil {
-            let (executor, output, count) = (executor, output, options.simulators)
+            let (executor, output, count, reuse) = (executor, output, options.simulators, options.reuseSimulators)
             poolTask = Task {
-                try await SimulatorPool.create(executor: executor, template: device, count: count, directory: output)
+                if reuse,
+                    let pool = try await SimulatorPool.reusable(
+                        executor: executor,
+                        template: device,
+                        count: count,
+                        directory: output
+                    )
+                {
+                    return pool
+                }
+                return try await SimulatorPool.create(
+                    executor: executor,
+                    template: device,
+                    count: count,
+                    directory: output
+                )
             }
         } else if !extraSimulators, device.isShutdown, bootTask == nil {
             let (executor, directory, udid) = (executor, root, device.udid)
@@ -50,7 +65,9 @@ extension RunSession {
         do {
             let pool = try await poolTask.value
             notes.append(
-                "\(pool.devices.count) simulators made for this run and deleted at its end: "
+                (pool.ownership.reusable == true
+                    ? "\(pool.devices.count) reused simulators, kept booted for the next run: "
+                    : "\(pool.devices.count) simulators made for this run and deleted at its end: ")
                     + pool.devices.map(\.udid).joined(separator: ", ")
             )
             return pool.fleet

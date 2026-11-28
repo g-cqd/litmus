@@ -108,6 +108,7 @@ extension Run {
         options.excludeDeclarations = try subject.resolvedExcludeDeclarations()
         options.operators = try subject.operatorSet()
         options.simulators = simulators
+        options.reuseSimulators = reuseSimulators
         options.progress = progress
         options.testTargets = testTarget
         options.keepResultBundles = keepResultBundles

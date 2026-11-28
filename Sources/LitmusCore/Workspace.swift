@@ -66,7 +66,14 @@ struct PreparedWorkspace {
                 throw LitmusFailure("the persistent workspace must be outside the subject root, and not contain it")
             }
             try PersistentWorkspace.claim(directory, source: source)
-            let lock = try WorkspaceLock(path: directory + "/lock")
+            // Another run holds it (two CI jobs on one machine): this run builds in a fresh copy instead of failing.
+            guard let lock = try? WorkspaceLock(path: directory + "/lock") else {
+                var fresh = try await prepare(.copy, source: source, output: output, buildDirectory: buildDirectory)
+                fresh.notes.append(
+                    "the persistent workspace \(directory) is in use by another run; built in a fresh copy"
+                )
+                return fresh
+            }
             do {
                 let (snapshot, notes) = try await PersistentWorkspace.synchronize(source: source, directory: directory)
                 return Self(

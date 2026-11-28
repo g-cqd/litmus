@@ -42,7 +42,7 @@ Inputs: `path`, `package-path`, `scheme`, `destination`, `operator-tier`, `base`
 ## Workspaces
 
 - `--workspace copy` creates a fresh copy and leaves the original source unchanged.
-- `--workspace persistent:DIR` synchronizes a reusable copy and retains its build output.
+- `--workspace persistent:DIR` synchronizes a reusable copy and retains its build output: unchanged files keep their modification times, so the next run's build is incremental. Give it, and the package checkouts the build reads, paths that stay the same across runs; a path that changes per run makes every build cold. A run that finds the workspace held by another run builds in a fresh copy instead of failing.
 - `--workspace in-place` backs up originals before rewriting the checkout and restores them after each batch, on handled errors, and on termination signals.
 
 A workspace lock prevents simultaneous runs from sharing a persistent or in-place workspace. Use `litmus restore DIR` after an interruption if restoration is still required. Do not run builds or editors that rewrite files concurrently with in-place mutation.

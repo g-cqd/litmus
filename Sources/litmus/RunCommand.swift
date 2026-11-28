@@ -51,6 +51,11 @@ struct Run: AsyncParsableCommand {
     )
 
     var simulators: Int = 1
+    @Flag(
+        help:
+            "With --simulators above 1: keep the extra simulators booted after the run and reuse them in later runs on this machine (their apps are removed first), instead of making and deleting them each run."
+    )
+    var reuseSimulators = false
 
     @Option(
         help:

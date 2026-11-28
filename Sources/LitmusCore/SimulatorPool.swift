@@ -7,14 +7,16 @@ public final class SimulatorPool<Executor: ProcessExecutor>: Sendable {
         var runID: String
         var names: [String]
         var udids: [String]
+        /// Kept across runs (`--reuse-simulators`): never deleted for a dead owner, only left for the next run.
+        var reusable: Bool? = nil
     }
 
     public let devices: [PoolDevice]
     private let executor: Executor
     private let directory: String
     private let registry: String
-    private let ownership: Ownership
-    private let lock: WorkspaceLock
+    let ownership: Ownership
+    let lock: WorkspaceLock
 
     /// Where registries live unless a test says otherwise.
     public static var defaultRegistry: String {
@@ -61,17 +63,7 @@ public final class SimulatorPool<Executor: ProcessExecutor>: Sendable {
                         guard shutDown || template.deviceType != nil else {
                             throw LitmusFailure("the template simulator names no device type; cannot make a new one")
                         }
-                        let output = try await simctl(executor, arguments, directory: directory, timeout: 120)
-                        let udid = String(decoding: output.stdout, as: UTF8.self)
-                            .trimmingCharacters(in: .whitespacesAndNewlines)
-                        guard output.exitStatus == 0, UUID(uuidString: udid) != nil else {
-                            let error = String(decoding: output.stderr, as: UTF8.self)
-                                .trimmingCharacters(in: .whitespacesAndNewlines)
-                            throw LitmusFailure(
-                                "`simctl \(arguments[0])` for \(name) failed: \((error.isEmpty ? udid : error).prefix(200))"
-                            )
-                        }
-                        return (index, udid)
+                        return (index, try await make(executor, arguments, name: name, directory: directory))
                     }
                 }
                 var found: [(Int, String)] = []
@@ -80,22 +72,9 @@ public final class SimulatorPool<Executor: ProcessExecutor>: Sendable {
             }
             ownership.udids = created.map(\.1)
             try write(ownership, in: entry)
-            try await withThrowingTaskGroup(of: Void.self) { group in
-                for (_, udid) in created {
-                    group.addTask { try await boot(executor, udid: udid, directory: directory, timeout: bootTimeout) }
-                }
-                try await group.waitForAll()
-            }
-            let devices = created.map { index, udid in
-                PoolDevice(
-                    index: index,
-                    udid: udid,
-                    name: names[index],
-                    directory: directory + "/workers/simulator-\(index + 1)"
-                )
-            }
+            try await bootTogether(executor, created.map(\.1), directory: directory, timeout: bootTimeout)
             return SimulatorPool(
-                devices: devices,
+                devices: poolDevices(created.map(\.1), names: names, directory: directory),
                 executor: executor,
                 directory: directory,
                 registry: registry,
@@ -110,7 +89,7 @@ public final class SimulatorPool<Executor: ProcessExecutor>: Sendable {
         }
     }
 
-    private init(
+    init(
         devices: [PoolDevice],
         executor: Executor,
         directory: String,
@@ -142,6 +121,11 @@ public final class SimulatorPool<Executor: ProcessExecutor>: Sendable {
     /// Shuts down and deletes every device of the pool, removes its record, and releases it. Returns what could not
     /// be done; the record stays then, so a later run retries.
     public func teardown() async -> [String] {
+        // A reusable pool stays booted for the next run; only its lease ends.
+        if ownership.reusable == true {
+            lock.release()
+            return []
+        }
         let failures = await Self.remove(ownership, executor: executor, directory: directory)
         if failures.isEmpty { try? FileManager.default.removeItem(atPath: registry + "/" + ownership.runID) }
         lock.release()
@@ -162,9 +146,11 @@ public final class SimulatorPool<Executor: ProcessExecutor>: Sendable {
             guard let bytes = fm.contents(atPath: entry + "/ownership.json"),
                 let ownership = try? JSONDecoder().decode(Ownership.self, from: bytes), ownership.runID == run
             else {
+                if run.hasPrefix(reusablePrefix) { continue }
                 try? fm.removeItem(atPath: entry)
                 continue
             }
+            if ownership.reusable == true { continue }
             let problems = await remove(ownership, executor: executor, directory: directory)
             if problems.isEmpty { try? fm.removeItem(atPath: entry) } else { failures += problems }
         }
@@ -241,7 +227,52 @@ public final class SimulatorPool<Executor: ProcessExecutor>: Sendable {
         }
     }
 
-    private static func write(_ ownership: Ownership, in entry: String) throws {
+    /// The id of the device `simctl clone` or `simctl create` (`arguments`) makes, named `name`.
+    static func make(_ executor: Executor, _ arguments: [String], name: String, directory: String) async throws
+        -> String
+    {
+        let output = try await simctl(executor, arguments, directory: directory, timeout: 120)
+        let udid = String(decoding: output.stdout, as: UTF8.self).trimmingCharacters(in: .whitespacesAndNewlines)
+        guard output.exitStatus == 0, UUID(uuidString: udid) != nil else {
+            let error = String(decoding: output.stderr, as: UTF8.self).trimmingCharacters(in: .whitespacesAndNewlines)
+            throw LitmusFailure(
+                "`simctl \(arguments[0])` for \(name) failed: \((error.isEmpty ? udid : error).prefix(200))"
+            )
+        }
+        return udid
+    }
+
+    /// Boots `udids` at once, then runs `prepared` on each.
+    static func bootTogether(
+        _ executor: Executor,
+        _ udids: [String],
+        directory: String,
+        timeout: Int,
+        prepared: @escaping @Sendable (String) async -> Void = { _ in }
+    ) async throws {
+        try await withThrowingTaskGroup(of: Void.self) { group in
+            for udid in udids {
+                group.addTask {
+                    try await boot(executor, udid: udid, directory: directory, timeout: timeout)
+                    await prepared(udid)
+                }
+            }
+            try await group.waitForAll()
+        }
+    }
+
+    static func poolDevices(_ udids: [String], names: [String], directory: String) -> [PoolDevice] {
+        udids.enumerated().map { index, udid in
+            PoolDevice(
+                index: index,
+                udid: udid,
+                name: names[index],
+                directory: directory + "/workers/simulator-\(index + 1)"
+            )
+        }
+    }
+
+    static func write(_ ownership: Ownership, in entry: String) throws {
         let data = try JSONEncoder().encode(ownership)
         try data.write(to: URL(fileURLWithPath: entry + "/ownership.json"), options: .atomic)
     }
