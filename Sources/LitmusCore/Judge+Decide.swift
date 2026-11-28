@@ -5,7 +5,7 @@ extension Judge {
     /// reach known, only the reaching tests run, in one process.
     func first(_ site: Mutation) async throws -> Step {
         var ledger = Ledger(site: site, baseline: expected(site), evidence: [], nanoseconds: 0)
-        let first = try await run(site, "", active: true, deadline: parallelDeadline, ledger: &ledger)
+        let first = try await firstRun(site, ledger: &ledger)
         let activated = first.reached.contains(site.id)
         switch first.result.outcome {
         case .passed: return .done(ledger.passing(first))
@@ -26,6 +26,55 @@ extension Judge {
                 )
             )
         }
+    }
+
+    /// The first run's execution. When the mutant's covering test targets mix hostless bundles with app-hosted ones
+    /// (`hostedModules`), the hostless ones run first: they start in a second where an app host takes many, and most
+    /// kills come from them. Only a mutant they let pass runs the app-hosted bundles, and the two runs add up to the
+    /// one a single run would have made.
+    func firstRun(_ site: Mutation, ledger: inout Ledger) async throws -> Execution {
+        guard let modules = covering[site.id], selected(site) == nil else {
+            return try await run(site, "", active: true, deadline: parallelDeadline, ledger: &ledger)
+        }
+        let hosted = modules.intersection(hostedModules), hostless = modules.subtracting(hostedModules)
+        guard !hosted.isEmpty, !hostless.isEmpty else {
+            return try await run(site, "", active: true, deadline: parallelDeadline, ledger: &ledger)
+        }
+        let quick = try await run(
+            site,
+            "",
+            active: true,
+            deadline: parallelDeadline,
+            modules: hostless,
+            ledger: &ledger
+        )
+        guard quick.result.outcome == .passed, let quickCounts = quick.result.counts else { return quick }
+        let rest = try await run(
+            site,
+            "",
+            stage: "-hosted",
+            active: true,
+            deadline: parallelDeadline,
+            modules: hosted,
+            ledger: &ledger
+        )
+        let counts = rest.result.counts.map {
+            TestCounts(
+                passed: $0.passed + quickCounts.passed,
+                failed: $0.failed + quickCounts.failed,
+                skipped: $0.skipped + quickCounts.skipped
+            )
+        }
+        var merged = TestRunResult(
+            outcome: rest.result.outcome,
+            counts: counts,
+            nanoseconds: quick.result.nanoseconds + rest.result.nanoseconds,
+            evidence: quick.result.evidence + rest.result.evidence,
+            reason: rest.result.reason
+        )
+        merged.failingTests = rest.result.failingTests
+        merged.failedModule = rest.result.failedModule
+        return Execution(result: merged, reached: quick.reached.union(rest.reached))
     }
 
     /// Whether `pending` can be confirmed by running only its failing tests (`-confirm` + a control for those tests)

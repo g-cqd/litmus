@@ -28,6 +28,8 @@ struct Judge: Sendable {
 
     /// The unmutated suite's counts per module, what a mutant's selected modules must pass.
     var baselineByModule: [String: TestCounts] = [:]
+    /// Test modules whose bundle needs an app host (under `xcodebuild`): run after the hostless ones (`firstRun`).
+    var hostedModules: Set<String> = []
 
     /// For each mutant whose per-test reach is known (this run's `--per-test-reach`, or a matching `--reach-from`):
     /// the Swift Testing tests that reach it when run alone, no mutant active (t37, t38).

@@ -3,8 +3,11 @@ import Testing
 
 @testable import LitmusCore
 
+/// A `testFinished` line for `test` in suite `S<first letter>` of target `Tgt`.
 private func finished(_ test: String, _ status: String) -> String {
-    #"{"_type":{"_name":"StreamedEvent"},"name":{"_type":{"_name":"String"},"_value":"testFinished"},"structuredPayload":{"test":{"identifier":{"_type":{"_name":"String"},"_value":"\#(test)"},"testStatus":{"_type":{"_name":"String"},"_value":"\#(status)"}}}}"#
+    let url = "test://com.apple.xcode/Cont/Tgt/S\(test.prefix(1))/\(test)?args=00"
+    return
+        #"{"_type":{"_name":"StreamedEvent"},"name":{"_type":{"_name":"String"},"_value":"testFinished"},"structuredPayload":{"test":{"identifier":{"_type":{"_name":"String"},"_value":"\#(test)"},"identifierURL":{"_type":{"_name":"String"},"_value":"\#(url)"},"testStatus":{"_type":{"_name":"String"},"_value":"\#(status)"}}}}"#
 }
 
 @Test(.timeLimit(.minutes(10)))
@@ -14,10 +17,10 @@ func `the result stream shows a failed test and leaves a partial line for the ne
         separator: "\n"
     )
     let whole = XcodeResultStream.scan(Array((text + "\n").utf8))
-    #expect(whole.failed && whole.failedTests == ["b()", "c()"])
+    #expect(whole.failed && whole.failedTests == ["Tgt/Sb", "Tgt/Sc"], "suites, as -only-testing takes them")
     #expect(whole.consumed == (text + "\n").utf8.count)
     let cut = XcodeResultStream.scan(Array(text.utf8))
-    #expect(cut.failedTests == ["b()"], "the last line has no newline yet, so it is not read")
+    #expect(cut.failedTests == ["Tgt/Sb"], "the last line has no newline yet, so it is not read")
     #expect(cut.consumed == (text.utf8.count - finished("c()", "Failure").utf8.count))
     #expect(!XcodeResultStream.scan(Array((finished("a()", "Success") + "\nnot json\n").utf8)).failed)
     #expect(!XcodeResultStream.scan([]).failed)

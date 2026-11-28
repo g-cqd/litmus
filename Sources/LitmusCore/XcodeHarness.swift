@@ -16,7 +16,9 @@ public struct XcodeHarness<Executor: ProcessExecutor>: TestHarness {
     public var kind: String { "xcodebuild" }
     /// `-only-testing:<target>`, with counts per test bundle from the result bundle.
     public var capabilities: HarnessCapabilities {
-        HarnessCapabilities(maximumWorkers: fleet?.count ?? 1, selectsModules: true)
+        // `selectsTests`: a kill is confirmed by rerunning only its failing suite (`-only-testing:Target/Suite`), not
+        // the whole plan alone.
+        HarnessCapabilities(maximumWorkers: fleet?.count ?? 1, selectsTests: true, selectsModules: true)
     }
 
     public init(
@@ -71,7 +73,7 @@ public struct XcodeHarness<Executor: ProcessExecutor>: TestHarness {
             artifacts: artifacts,
             result: bundle,
             xctestrun: xctestrun,
-            onlyTesting: request.onlyModules.map { Array($0) },
+            onlyTesting: request.onlySwiftTesting ?? request.onlyModules.map { Array($0) },
             skipTesting: Array(request.skipModules),
             resultStream: stream,
             destination: device?.destination,

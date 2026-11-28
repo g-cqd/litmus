@@ -136,6 +136,7 @@ extension RunSession {
         judge.skip = flaky
         judge.quarantined = Set(quarantined.keys)
         judge.baselineByModule = baselineByModule
+        judge.hostedModules = hostedModules(of: run.harness)
         reuseNightlyReach(into: &judge)
         if !options.testTargets.isEmpty {
             guard run.harness.selectsModules else {
@@ -216,5 +217,26 @@ extension RunSession {
             chosen.insert(found)
         }
         return chosen
+    }
+}
+
+extension RunSession {
+    /// Under `xcodebuild`, the test modules whose bundle runs inside an app host, from the built `.xctestrun`.
+    func hostedModules(of harness: any TestHarness) -> Set<String> {
+        let xcode = (harness as? XcodeHarness<Executor>) ?? (harness as? UISessionHarness<Executor>)?.inner
+        guard xcode != nil else { return [] }
+        let products = artifacts + "/DerivedData/Build/Products"
+        guard
+            let runs = try? FileManager.default.contentsOfDirectory(atPath: products).filter({
+                $0.hasSuffix(".xctestrun")
+            }),
+            runs.count == 1, let run = runs.first,
+            let targets = try? XCTestRunTarget.targets(
+                xctestrun: products + "/" + run,
+                products: products,
+                platforms: ""
+            )
+        else { return [] }
+        return Set(targets.filter { !$0.isHostless }.map(\.name))
     }
 }

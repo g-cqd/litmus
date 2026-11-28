@@ -10,7 +10,7 @@ enum XcodeResultStream {
         var failed = false
         /// The test host crashed and restarted mid-suite.
         var crashed = false
-        /// The identifiers of the failed tests, in order.
+        /// The failed tests' suites, as `-only-testing` takes them (`Target/Suite`), in order of failure.
         var failedTests: [String] = []
         /// Bytes up to the last complete line, which the next scan starts after.
         var consumed = 0
@@ -34,7 +34,7 @@ enum XcodeResultStream {
             }
             guard contains(line, finished), contains(line, failure) else { continue }
             scan.failed = true
-            if let name = identifier(of: Array(line)) { scan.failedTests.append(name) }
+            if let suite = suite(of: Array(line)), !scan.failedTests.contains(suite) { scan.failedTests.append(suite) }
         }
         return scan
     }
@@ -43,13 +43,21 @@ enum XcodeResultStream {
         line.firstRange(of: needle) != nil
     }
 
-    /// `test.identifier._value` of a `testFinished` line, or nil when the line has another shape.
-    private static func identifier(of line: [UInt8]) -> String? {
+    /// The failed test's `Target/Suite`, from the `test.identifierURL` of a `testFinished` line
+    /// (`test://com.apple.xcode/<container>/<Target>/<Suite>/<test>?args=…`); nil when the line has another shape.
+    /// A suite, not the test: it is what `-only-testing` takes reliably for XCTest and Swift Testing alike, whatever a
+    /// test's name or arguments.
+    static func suite(of line: [UInt8]) -> String? {
         guard let object = try? JSONSerialization.jsonObject(with: Data(line)) as? [String: Any],
             let payload = object["structuredPayload"] as? [String: Any], let test = payload["test"] as? [String: Any],
-            let identifier = test["identifier"] as? [String: Any]
+            let url = (test["identifierURL"] as? [String: Any])?["_value"] as? String,
+            url.hasPrefix("test://")
         else { return nil }
-        return identifier["_value"] as? String
+        let path = url.dropFirst("test://".count).split(separator: "?", maxSplits: 1)[0]
+        let parts = path.split(separator: "/").map { $0.removingPercentEncoding ?? String($0) }
+        // host, container, target, suite, test
+        guard parts.count >= 5 else { return nil }
+        return parts[2] + "/" + parts[3]
     }
 
     /// A supervision monitor that stops the run at the first failed test (when `failFast` holds) or host crash of the

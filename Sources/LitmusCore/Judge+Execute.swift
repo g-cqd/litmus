@@ -83,16 +83,19 @@ extension Judge {
     func run(
         _ site: Mutation,
         _ suffix: String,
+        stage: String = "",
         active: Bool,
         deadline: Int,
         only: [String]? = nil,
+        modules: Set<String>? = nil,
         ledger: inout Ledger
     ) async throws -> Execution {
         // Every run of a mutant uses the same tests: its reaching ones when selected, so counts compare.
         let tests = only ?? selected(site)
-        let kind = MutantTimings.kind(tests: tests, modules: covering[site.id])
+        let modules = modules ?? covering[site.id]
+        let kind = MutantTimings.kind(tests: tests, modules: modules)
         let execution = try await execute(
-            name: "mutant-\(site.id)\(suffix)",
+            name: "mutant-\(site.id)\(suffix)\(stage)",
             activeID: active ? site.id : "",
             deadline: timings.deadline(
                 kind: kind,
@@ -103,7 +106,7 @@ extension Judge {
             ),
             failFast: active && options.failFast,
             only: tests,
-            modules: covering[site.id],
+            modules: modules,
             alone: !suffix.isEmpty
         )
         // A fresh first run that ended on its own is a sample; a shared worker's millisecond run or a timeout never
