@@ -98,7 +98,7 @@ public enum AgentReport {
                     column: mutation.column,
                     declaration: mutation.declaration ?? "",
                     original: mutation.original,
-                    replacement: mutation.replacement,
+                    replacement: mutation.displayReplacement,
                     contextSnippet: files[mutation.path]?.excerpt(lines: mutation.line...mutation.endLine) ?? "",
                     reachingTests: (artifact.perTestReach?[mutation.id] ?? []).sorted(),
                     coveringModules: Array(Set(covering)).sorted(),

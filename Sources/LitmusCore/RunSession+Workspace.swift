@@ -81,13 +81,7 @@ extension RunSession {
     func buildUnmutated() async throws {
         phase = clock.now
         counter.build()
-        let baselineBuild = try await executor.execute(
-            driver.buildCommand(workspace: snapshot.root, artifacts: artifacts),
-            directory: driver.executionDirectory(workspace: snapshot.root),
-            environment: subjectEnvironment(nil),
-            timeout: options.buildTimeout,
-            supervision: buildSupervision
-        )
+        let baselineBuild = try await executeBuild()
         try writeLog(baselineBuild, path: logs + "/baseline-build.log")
         account("build", since: phase)
         guard baselineBuild.exitStatus == 0, !baselineBuild.timedOut else {

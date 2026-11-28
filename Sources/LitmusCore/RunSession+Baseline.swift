@@ -140,6 +140,7 @@ extension RunSession {
         // The helper `xcodebuild` replaced, retried once `xcodebuild` has quarantined the targets that truly fail.
         let fellBackFrom = try await fallBackToXcodebuild(&run)
         try await dropStalledFleet(&run)
+        try await retryCrashedBaseline(&run)
         if options.skipFailingTargets, run.harness.selectsModules {
             try await quarantineFailingTargets(&run, helper: fellBackFrom, singlePassReach: singlePassReach)
         }
@@ -261,6 +262,20 @@ extension RunSession {
         await teardownSimulators()
         try adopt(xcodeHarness(fleet: nil), into: &run)
         try await rerunBaseline(&run, name: "baseline-destination")
+    }
+
+    /// An unmodified suite whose test host crashed is run once more: a crash can be the machine or a test's own race,
+    /// and it would end the run with no verdict at all. A second crash ends it as before. Mutants are unaffected:
+    /// a crash verdict is always confirmed by a fresh run alone.
+    func retryCrashedBaseline(_ run: inout BaselineRun) async throws {
+        guard run.execution.result.outcome == .crashed else { return }
+        let first = run.execution.result
+        try await rerunBaseline(&run, name: "baseline-crash-retry")
+        let failing = first.failingTests.isEmpty ? "" : " in \(first.failingTests.joined(separator: ", "))"
+        artifact.notes.append(
+            "the unmodified suite's test host crashed\(failing); run once more: "
+                + (run.execution.result.outcome == .passed ? "it passed" : run.execution.result.reason)
+        )
     }
 
     /// The unmodified suite once more on `run`'s judge, which becomes its execution and suite cost.

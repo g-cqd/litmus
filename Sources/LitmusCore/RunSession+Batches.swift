@@ -121,13 +121,7 @@ extension RunSession {
         installed = installedGroup
         phase = clock.now
         counter.build()
-        let build = try await executor.execute(
-            driver.buildCommand(workspace: snapshot.root, artifacts: artifacts),
-            directory: driver.executionDirectory(workspace: snapshot.root),
-            environment: subjectEnvironment(nil),
-            timeout: options.buildTimeout,
-            supervision: buildSupervision
-        )
+        let build = try await executeBuild()
         queue.lastBuild = clock.now - phase
         try writeLog(build, path: "\(logs)/\(name)-build.log")
         account("build", since: phase)

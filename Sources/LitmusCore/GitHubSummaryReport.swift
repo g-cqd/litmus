@@ -60,9 +60,11 @@ public enum GitHubSummaryReport {
 
     static func details(_ result: MutationResult) -> [String] {
         let mutation = result.mutation
-        let fence = (mutation.original + mutation.replacement).contains("```") ? "~~~" : "```"
+        let fence = (mutation.original + mutation.displayReplacement).contains("```") ? "~~~" : "```"
         let removed = mutation.original.split(separator: "\n", omittingEmptySubsequences: false).map { "- \($0)" }
-        let added = mutation.replacement.split(separator: "\n", omittingEmptySubsequences: false).map { "+ \($0)" }
+        let added = mutation.displayReplacement.split(separator: "\n", omittingEmptySubsequences: false).map {
+            "+ \($0)"
+        }
         return [
             "<details><summary>\(location(result)) <code>\(html(mutation.operatorID.rawValue))</code></summary>",
             "",

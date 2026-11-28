@@ -104,7 +104,7 @@ public struct McpMutation: Encodable, Sendable {
         line = mutation.line
         self.operator = mutation.operatorID.rawValue
         original = mutation.original
-        replacement = mutation.replacement
+        replacement = mutation.displayReplacement
         self.verdict = verdict
         self.reason = reason
     }

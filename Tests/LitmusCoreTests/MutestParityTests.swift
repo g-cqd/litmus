@@ -113,6 +113,39 @@ import Testing
         #expect(try await plan(6).contains { $0.original == "g()" })
     }
 
+    @Test func `reports show the code an active clause mutant runs, not the schema's guard`() throws {
+        let guardText = SchemaWriter.clauseGuardPlaceholder
+        let cases: [(String, String)] = [
+            ("let expression = \(guardText) ? expression : nil", "let expression = nil"),
+            ("if \(guardText) { a(); b() } else { b(); a() }", "b(); a()"),
+            ("where (x > 1) && \(guardText)", "where false"),
+            ("items where \(guardText)", "items where false"),
+            ("[weak self, _litmus_keep_0 = \(guardText) ? nil : (self)] in", "[weak self, _litmus_keep_0 = (self)] in"),
+            ("if \(guardText) { Text(\"a\") }", ""),
+        ]
+        for (replacement, shown) in cases {
+            let site = Mutation(
+                id: "m",
+                path: "A.swift",
+                line: 1,
+                column: 1,
+                operatorID: .nullifyOptionalBinding,
+                start: 0,
+                end: 1,
+                original: "x",
+                replacement: replacement,
+                sourceFingerprint: "f"
+            )
+            #expect(site.displayReplacement == shown, "\(replacement)")
+            #expect(site.replacement == replacement)
+        }
+        let source = "func f(_ o: Int?) -> Int {\n    if let o { return o }\n    return 0\n}\n"
+        let site = try #require(
+            try MutationPlanner.mutations(in: source, path: "F.swift", operators: [.nullifyOptionalBinding]).first
+        )
+        #expect(site.displayReplacement == "let o = nil")
+    }
+
     #if os(macOS)
         @Test func `narrowing edits the copy's scheme and plan down to the covering test targets`() throws {
             let root = FileManager.default.temporaryDirectory.appendingPathComponent(

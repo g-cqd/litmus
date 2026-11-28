@@ -112,7 +112,7 @@ public enum MarkdownReport {
                 let site = result.mutation
                 lines.append(
                     "| \(mark) | `\(escape(site.path)):\(site.line)` | `\(escape(code(site.original)))` → "
-                        + "`\(escape(code(site.replacement)))` | \(result.verdict.rawValue) | \(escape(result.reason)) |"
+                        + "`\(escape(code(site.displayReplacement)))` | \(result.verdict.rawValue) | \(escape(result.reason)) |"
                 )
             }
             if shown.count > 200 { lines += ["", "… and \(shown.count - 200) more in the full report."] }
@@ -206,7 +206,7 @@ public enum StrykerReport {
                 return Mutant(
                     id: site.id,
                     mutatorName: site.operatorID.rawValue,
-                    replacement: site.replacement,
+                    replacement: site.displayReplacement,
                     location: Location(
                         start: Position(line: site.line, column: site.column),
                         end: Position(line: site.endLine, column: endColumn)

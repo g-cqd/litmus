@@ -35,7 +35,7 @@ public struct MutationFinding: Codable, Sendable, ReportedFinding {
             case .notRun where untested: "note"
             default: "error"
             }
-        message = "\(site.operatorID.rawValue): \(site.original) → \(site.replacement); \(result.reason)"
+        message = "\(site.operatorID.rawValue): \(site.original) → \(site.displayReplacement); \(result.reason)"
         fingerprint = Fingerprint.make(rule: rule, path: site.path, line: line, column: column, message: message)
         anchoredFingerprint = "a" + Fingerprint.string(of: Fingerprint.hash("\(rule)|\(site.path)|\(site.id)"))
     }

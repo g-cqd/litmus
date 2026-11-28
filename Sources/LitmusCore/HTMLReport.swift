@@ -57,7 +57,7 @@ public enum HTMLReport {
                     operatorID: result.mutation.operatorID.rawValue,
                     domain: result.mutation.operatorID.domain == .ui ? "ui" : "logic",
                     original: result.mutation.original,
-                    replacement: result.mutation.replacement,
+                    replacement: result.mutation.displayReplacement,
                     verdict: result.verdict.rawValue,
                     reason: result.reason,
                     milliseconds: result.nanoseconds / 1_000_000,
