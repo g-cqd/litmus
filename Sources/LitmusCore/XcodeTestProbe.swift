@@ -218,24 +218,30 @@ struct TestTargetNames: Sendable, Equatable {
     /// The names of every test target in an `.xctestrun` property list (format 1 or 2).
     static func of(_ plist: Any) -> TestTargetNames {
         var names = TestTargetNames()
+        forEachDictionary(in: plist) { dictionary in
+            guard let bundle = dictionary["TestBundlePath"] as? String,
+                let target = dictionary["BlueprintName"] as? String, !target.isEmpty
+            else { return }
+            let file = (bundle as NSString).lastPathComponent
+            if !file.isEmpty { names.byBundle[file] = target }
+            if let module = dictionary["ProductModuleName"] as? String, !module.isEmpty {
+                names.byModule[module] = target
+            }
+        }
+        return names
+    }
+
+    /// Calls `body` with every dictionary of a property list, at most 64 levels deep.
+    static func forEachDictionary(in plist: Any, _ body: ([String: Any]) -> Void) {
         func visit(_ value: Any, depth: Int) {
             guard depth <= 64 else { return }
             if let dictionary = value as? [String: Any] {
-                if let bundle = dictionary["TestBundlePath"] as? String,
-                    let target = dictionary["BlueprintName"] as? String, !target.isEmpty
-                {
-                    let file = (bundle as NSString).lastPathComponent
-                    if !file.isEmpty { names.byBundle[file] = target }
-                    if let module = dictionary["ProductModuleName"] as? String, !module.isEmpty {
-                        names.byModule[module] = target
-                    }
-                }
+                body(dictionary)
                 for child in dictionary.values { visit(child, depth: depth + 1) }
             } else if let array = value as? [Any] {
                 for child in array { visit(child, depth: depth + 1) }
             }
         }
         visit(plist, depth: 0)
-        return names
     }
 }

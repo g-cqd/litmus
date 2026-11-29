@@ -65,21 +65,98 @@ extension XcodeHarness {
                 named.coverageDirectory = directories[index].coverage
                 named.temporaryDirectory = directories[index].temporary
                 let shard = named
-                group.addTask {
-                    let result = try await fleet.withDevice { device in
-                        let result = try await self.run(shard, on: device)
-                        return (result, result.outcome == .crashed || result.outcome == .timedOut)
-                    }
-                    return (index, result)
-                }
+                group.addTask { (index, try await self.runOnDevice(shard, fleet: fleet)) }
             }
             var collected: [(Int, TestRunResult)] = []
             for try await pair in group { collected.append(pair) }
             return collected.sorted { $0.0 < $1.0 }.map(\.1)
         }
         let merged = Self.merge(results)
-        if merged.outcome == .passed { Self.recordDurations(merged, into: artifacts) }
-        return merged
+        if merged.outcome == .passed {
+            Self.recordDurations(merged, into: artifacts)
+            return merged
+        }
+        // A split run that does not pass is run once more whole, on one device, which decides: test targets can depend
+        // on one another through the simulator (a type an app declares, a file another target wrote). When the whole
+        // run passes, splitting is unsafe for this project, and stops for the rest of the run.
+        var whole = request
+        whole.name = "\(request.name)-unsplit"
+        var result = try await runOnDevice(whole, fleet: fleet)
+        if result.outcome == .passed { await fleet.stopSplitting() }
+        result.evidence = merged.evidence + result.evidence
+        return result
+    }
+
+    /// Runs `request` on a free device of `fleet`, its host apps installed there first; a device whose run crashed or
+    /// timed out is restarted.
+    func runOnDevice(_ request: TestRunRequest, fleet: SimulatorFleet) async throws -> TestRunResult {
+        try await fleet.withDevice { device in
+            try await self.installHosts(on: device, fleet: fleet)
+            let result = try await self.run(request, on: device)
+            return (result, result.outcome == .crashed || result.outcome == .timedOut)
+        }
+    }
+
+    /// Installs the run's host apps (`TestHostPath`, `UITargetAppPath`) on `device` once per build, as `xcodebuild`
+    /// does for the targets of its own run: a test of another target on that device then sees what the apps register
+    /// (the types they declare, their containers), whichever device it runs on. A failed install is left to
+    /// `xcodebuild`, which installs what its own targets need.
+    func installHosts(on device: PoolDevice, fleet: SimulatorFleet) async throws {
+        for app in try hostApps() {
+            guard let stamp = Self.buildStamp(app), await fleet.markInstalled(app + "\u{0}" + stamp, on: device) else {
+                continue
+            }
+            _ = try? await executor.execute(
+                ToolCommand(executable: "/usr/bin/xcrun", arguments: ["simctl", "install", device.udid, app]),
+                directory: artifacts,
+                environment: subjectEnvironment(nil),
+                timeout: 300
+            )
+        }
+    }
+
+    /// The host apps the built `.xctestrun` names, built by this project (under `__TESTROOT__`); UI test runners left out.
+    func hostApps() throws -> [String] {
+        let products = artifacts + "/DerivedData/Build/Products"
+        let candidates =
+            (try? FileManager.default.contentsOfDirectory(atPath: products))?
+            .filter { $0.hasSuffix(".xctestrun") } ?? []
+        guard candidates.count == 1, let file = candidates.first,
+            let bytes = try? BoundedFileReader.read(path: products + "/" + file, cap: 4 << 20)
+        else { return [] }
+        return Self.hostApps(in: Data(bytes), products: products)
+    }
+
+    static func hostApps(in data: Data, products: String) -> [String] {
+        // SAFETY: the API is marked unsafe for its optional output pointer. We pass nil.
+        guard let plist = try? unsafe PropertyListSerialization.propertyList(from: data, options: [], format: nil)
+        else {
+            return []
+        }
+        var apps: Set<String> = []
+        TestTargetNames.forEachDictionary(in: plist) { dictionary in
+            for key in ["TestHostPath", "UITargetAppPath"] {
+                guard let path = dictionary[key] as? String, path.hasPrefix("__TESTROOT__/"), path.hasSuffix(".app"),
+                    !path.hasSuffix("-Runner.app")
+                else { continue }
+                apps.insert(path.replacingOccurrences(of: "__TESTROOT__", with: products))
+            }
+        }
+        return apps.sorted().filter { FileManager.default.fileExists(atPath: $0) }
+    }
+
+    /// When the app was last built: its executable's modification time; nil when it cannot be read.
+    static func buildStamp(_ app: String) -> String? {
+        let info = app + "/Info.plist"
+        guard let data = FileManager.default.contents(atPath: info),
+            // SAFETY: the API is marked unsafe for its optional output pointer. We pass nil.
+            let plist = try? unsafe PropertyListSerialization.propertyList(from: data, options: [], format: nil)
+                as? [String: Any],
+            let executable = plist["CFBundleExecutable"] as? String,
+            let date = try? FileManager.default.attributesOfItem(atPath: app + "/" + executable)[.modificationDate]
+                as? Date
+        else { return nil }
+        return String(date.timeIntervalSince1970)
     }
 
     /// Moves the marker files a run wrote in `source` into `target`, keeping those already there.

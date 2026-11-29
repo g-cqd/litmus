@@ -38,6 +38,17 @@ actor DeviceLeases {
         cursor = (cursor + 1) % max(1, all.count)
         return picked
     }
+
+    /// The host apps installed on each device, by udid, as `path` and build stamp.
+    private var installed: [String: Set<String>] = [:]
+    /// Whether runs of whole test targets may still be split across devices.
+    private(set) var splitting = true
+
+    /// Records `stamp` as installed on `udid`; false when it already was.
+    func markInstalled(_ stamp: String, on udid: String) -> Bool { installed[udid, default: []].insert(stamp).inserted }
+    /// A restarted device may have lost what was installed.
+    func forget(_ udid: String) { installed[udid] = nil }
+    func stopSplitting() { splitting = false }
 }
 
 /// The simulators a run's tests use: one the user chose (never shut down or erased by Litmus), or several Litmus made.
@@ -68,6 +79,13 @@ public struct SimulatorFleet: Sendable {
     /// an independent process with its own temporary and marker directories.
     func nextDevice() async -> PoolDevice { await leases.next() }
 
+    /// Whether runs of whole test targets may still be split across the devices.
+    func splittingAllowed() async -> Bool { await leases.splitting }
+    func stopSplitting() async { await leases.stopSplitting() }
+    func markInstalled(_ stamp: String, on device: PoolDevice) async -> Bool {
+        await leases.markInstalled(stamp, on: device.udid)
+    }
+
     /// Runs `body` on a free device; a device that crashed or timed out is restarted before it is lent again.
     func withDevice<T: Sendable>(
         _ body: @Sendable (PoolDevice) async throws -> (value: T, needsRestart: Bool)
@@ -75,11 +93,17 @@ public struct SimulatorFleet: Sendable {
         let device = await leases.acquire()
         do {
             let (value, needsRestart) = try await body(device)
-            if needsRestart && isOwned { await restart(device) }
+            if needsRestart && isOwned {
+                await restart(device)
+                await leases.forget(device.udid)
+            }
             await leases.release(device)
             return value
         } catch {
-            if isOwned { await restart(device) }
+            if isOwned {
+                await restart(device)
+                await leases.forget(device.udid)
+            }
             await leases.release(device)
             throw error
         }

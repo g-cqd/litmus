@@ -83,4 +83,36 @@ import Testing
         )
         #expect(FileManager.default.contents(atPath: base + "/0123456789abcdef") == Data("kept".utf8))
     }
+
+    @Test func `the host apps are the project's own apps the test run names, UI test runners left out`() throws {
+        let products = FileManager.default.temporaryDirectory.appendingPathComponent(
+            "litmus-hosts-\(UUID().uuidString)"
+        ).path
+        defer { try? FileManager.default.removeItem(atPath: products) }
+        for app in ["Debug-iphonesimulator/App.app", "Debug-iphonesimulator/AppUITests-Runner.app"] {
+            try FileManager.default.createDirectory(atPath: products + "/" + app, withIntermediateDirectories: true)
+        }
+        let plist: [String: Any] = [
+            "TestConfigurations": [
+                [
+                    "TestTargets": [
+                        ["BlueprintName": "AppTests", "TestHostPath": "__TESTROOT__/Debug-iphonesimulator/App.app"],
+                        [
+                            "BlueprintName": "AppUITests",
+                            "TestHostPath": "__TESTROOT__/Debug-iphonesimulator/AppUITests-Runner.app",
+                            "UITargetAppPath": "__TESTROOT__/Debug-iphonesimulator/App.app",
+                        ],
+                        ["BlueprintName": "KitTests", "TestHostPath": "__PLATFORMS__/iPhoneSimulator.platform/xctest"],
+                        ["BlueprintName": "Gone", "TestHostPath": "__TESTROOT__/Debug-iphonesimulator/Gone.app"],
+                    ]
+                ]
+            ]
+        ]
+        let data = try PropertyListSerialization.data(fromPropertyList: plist, format: .xml, options: 0)
+        #expect(
+            XcodeHarness<BoundedExecutor>.hostApps(in: data, products: products) == [
+                products + "/Debug-iphonesimulator/App.app"
+            ]
+        )
+    }
 }

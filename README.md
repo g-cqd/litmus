@@ -102,7 +102,7 @@ The mutation score is detected mutations divided by detected plus undetected mut
 - [What narrowing is proved to keep](docs/proofs.md): the Lean proofs, their assumptions, and how the code cites them
 - [Benchmark against other Swift mutation testers](docs/benchmark.md)
 - [Security](SECURITY.md)
-- [Release notes](release-notes/v1.4.12.md)
+- [Release notes](release-notes/v1.4.13.md)
 
 ## License
 
