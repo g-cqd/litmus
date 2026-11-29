@@ -20,6 +20,11 @@ enum XcodeResultStream {
     private static let failure = Array(#""testStatus":{"_type":{"_name":"String"},"_value":"Failure""#.utf8)
     private static let crashedNote = Array("Restarting after unexpected exit, crash, or test timeout".utf8)
     private static let crashedEarly = Array("Test runner never began executing tests after launching".utf8)
+    /// The test-failure message Xcode logs when the test process dies (`Crash: xctest`, `Crash: <host app>`). It comes
+    /// before the `testFinished` failure Xcode then charges to whichever test was running, often a test in parallel
+    /// that never ran the mutated code; the restart line, later, is not reached when the run stops at that failure.
+    private static let crashMessage = Array(#""_name":"String"},"_value":"Crash: "#.utf8)
+    private static let logMessage = Array(#""_value":"logMessageEmitted""#.utf8)
 
     static func scan(_ bytes: [UInt8]) -> Scan {
         var scan = Scan()
@@ -28,7 +33,9 @@ enum XcodeResultStream {
             let line = bytes[start..<newline]
             start = newline + 1
             scan.consumed = start
-            if contains(line, crashedNote) || contains(line, crashedEarly) {
+            if contains(line, crashedNote) || contains(line, crashedEarly)
+                || (contains(line, logMessage) && contains(line, crashMessage))
+            {
                 scan.crashed = true
                 continue
             }

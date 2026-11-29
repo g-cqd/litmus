@@ -26,6 +26,18 @@ func `the result stream shows a failed test and leaves a partial line for the ne
     #expect(!XcodeResultStream.scan([]).failed)
 }
 
+@Test(.timeLimit(.minutes(10)))
+func `a crash Xcode charges to a test running in parallel is read as the crash it is`() {
+    let crash =
+        #"{"_type":{"_name":"StreamedEvent"},"name":{"_type":{"_name":"String"},"_value":"logMessageEmitted"},"structuredPayload":{"message":{"shortTitle":{"_type":{"_name":"String"},"_value":"Crash: xctest"},"title":{"_type":{"_name":"String"},"_value":"Crash: xctest"},"type":{"_type":{"_name":"String"},"_value":"test failure"}}}}"#
+    let scan = XcodeResultStream.scan(Array((crash + "\n" + finished("b()", "Failure") + "\n").utf8))
+    #expect(scan.crashed)
+    let named =
+        #"{"name":{"_type":{"_name":"String"},"_value":"testFinished"},"#
+        + #""x":{"_type":{"_name":"String"},"_value":"Crash: me"}}"#
+    #expect(!XcodeResultStream.scan(Array((named + "\n").utf8)).crashed, "only a logged message counts")
+}
+
 @Test(.timeLimit(.minutes(10))) func `a stream line of another shape is skipped, not misread`() {
     let odd = #"{"name":{"_value":"testFinished"},"x":"testStatus Failure"}"#
     #expect(!XcodeResultStream.scan(Array((odd + "\n").utf8)).failed)

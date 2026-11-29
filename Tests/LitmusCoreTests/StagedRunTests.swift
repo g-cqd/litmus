@@ -50,4 +50,44 @@ import Testing
         #expect(decision.tests == TestCounts(passed: 30, failed: 0, skipped: 0))
         #expect(harness.requests.withLock { $0.map(\.onlyModules) } == [["Lib"], ["App"]])
     }
+
+    @Test func `the rerun alone is staged like the first run, so app-hosted tests it never reached stay out`()
+        async throws
+    {
+        let harness = ReachTests.ScriptedHarness { request in
+            request.onlyModules == ["Lib"] ? ReachTests.result(.failed) : ReachTests.result(.passed, passed: 20)
+        }
+        let judge = try judge(harness)
+        guard case .rerun(let pending) = try await judge.first(ReachTests().site) else {
+            Issue.record("expected a rerun")
+            return
+        }
+        let decision = try await judge.finish(pending)
+        #expect(decision.verdict == .killed)
+        #expect(harness.requests.withLock { $0.map(\.onlyModules) } == [["Lib"], ["Lib"]])
+    }
+
+    @Test func `suites that fail the rerun before the mutant runs are left out of one more rerun`() async throws {
+        let harness = ReachTests.ScriptedHarness(
+            kind: "xcodebuild",
+            controlsSwiftTesting: false,
+            reaches: { request in request.name.hasSuffix("-rerun") == false }
+        ) { request in
+            if request.name.hasSuffix("-rerun") { return ReachTests.result(.failed, failing: ["LibTests/Flaky"]) }
+            if request.name.contains("-rerun-2") {
+                return ReachTests.result(.passed, passed: request.onlyModules == ["Lib"] ? 8 : 20)
+            }
+            return ReachTests.result(.failed)
+        }
+        let judge = try judge(harness)
+        guard case .rerun(let pending) = try await judge.first(ReachTests().site) else {
+            Issue.record("expected a rerun")
+            return
+        }
+        let decision = try await judge.finish(pending)
+        #expect(decision.verdict == .survived)
+        #expect(decision.reason.contains("left out LibTests/Flaky, which failed before the mutated code ran"))
+        let reruns = harness.requests.withLock { $0.filter { $0.name.contains("-rerun-2") } }
+        #expect(reruns.map(\.skipSwiftTesting) == [["LibTests/Flaky"], ["LibTests/Flaky"]])
+    }
 }

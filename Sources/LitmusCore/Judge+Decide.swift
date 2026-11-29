@@ -5,7 +5,7 @@ extension Judge {
     /// reach known, only the reaching tests run, in one process.
     func first(_ site: Mutation) async throws -> Step {
         var ledger = Ledger(site: site, baseline: expected(site), evidence: [], nanoseconds: 0)
-        let first = try await firstRun(site, ledger: &ledger)
+        let first = try await stagedRun(site, "", deadline: parallelDeadline, ledger: &ledger)
         let activated = first.reached.contains(site.id)
         switch first.result.outcome {
         case .passed: return .done(ledger.passing(first))
@@ -28,33 +28,34 @@ extension Judge {
         }
     }
 
-    /// The first run's execution. When the mutant's covering test targets mix hostless bundles with app-hosted ones
-    /// (`hostedModules`), the hostless ones run first: they start in a second where an app host takes many, and most
-    /// kills come from them. Only a mutant they let pass runs the app-hosted bundles, and the two runs add up to the
-    /// one a single run would have made.
-    func firstRun(_ site: Mutation, ledger: inout Ledger) async throws -> Execution {
+    /// A run of the mutant with all its tests: the first run (`suffix` empty) or the rerun alone. When the mutant's
+    /// covering test targets mix hostless bundles with app-hosted ones (`hostedModules`), the hostless ones run first:
+    /// they start in a second where an app host takes many, and most kills come from them. Only a mutant they let pass
+    /// runs the app-hosted bundles, and the two runs add up to the one a single run would have made. The rerun is
+    /// staged the same way, so it does not run app-hosted tests the first run never reached.
+    func stagedRun(_ site: Mutation, _ suffix: String, deadline: Int, ledger: inout Ledger) async throws -> Execution {
         guard let modules = covering[site.id], selected(site) == nil else {
-            return try await run(site, "", active: true, deadline: parallelDeadline, ledger: &ledger)
+            return try await run(site, suffix, active: true, deadline: deadline, ledger: &ledger)
         }
         let hosted = modules.intersection(hostedModules), hostless = modules.subtracting(hostedModules)
         guard !hosted.isEmpty, !hostless.isEmpty else {
-            return try await run(site, "", active: true, deadline: parallelDeadline, ledger: &ledger)
+            return try await run(site, suffix, active: true, deadline: deadline, ledger: &ledger)
         }
         let quick = try await run(
             site,
-            "",
+            suffix,
             active: true,
-            deadline: parallelDeadline,
+            deadline: deadline,
             modules: hostless,
             ledger: &ledger
         )
         guard quick.result.outcome == .passed, let quickCounts = quick.result.counts else { return quick }
         let rest = try await run(
             site,
-            "",
+            suffix,
             stage: "-hosted",
             active: true,
-            deadline: parallelDeadline,
+            deadline: deadline,
             modules: hosted,
             ledger: &ledger
         )
@@ -189,8 +190,43 @@ extension Judge {
             // Not reproduced by the failing tests alone, or they do not reach the mutant: the first failure was not
             // the mutant's doing. The whole suite, alone, decides.
         }
-        let again = try await run(site, "-rerun", active: true, deadline: rerunDeadline, ledger: &ledger)
-        let reached = again.reached.contains(site.id)
+        var again = try await stagedRun(site, "-rerun", deadline: rerunDeadline, ledger: &ledger)
+        var reached = again.reached.contains(site.id)
+        var leftOut: [String] = []
+        if again.result.outcome == .failed, !reached, harness.kind == "xcodebuild" || harness.controlsSwiftTesting {
+            // The rerun stopped on suites that failed before the mutated code ran: not the mutant's doing, so flaky.
+            // They are left out of one more rerun, which decides; the verdict's reason names them.
+            let flaky = again.result.failingTests.filter { !skip.contains($0) }
+            if !flaky.isEmpty {
+                var withoutFlaky = self
+                withoutFlaky.skip += flaky
+                again = try await withoutFlaky.stagedRun(site, "-rerun-2", deadline: rerunDeadline, ledger: &ledger)
+                reached = again.reached.contains(site.id)
+                leftOut = flaky
+            }
+        }
+        guard !leftOut.isEmpty else { return decide(pending, again, reached: reached, ledger: ledger) }
+        // Without the flaky suites the test population is smaller than the baseline's, so a passing rerun is judged
+        // on reach alone.
+        let decision =
+            again.result.outcome == .passed
+            ? (reached
+                ? ledger.decision(.survived, "every test passed after the mutated code ran", again.result.counts)
+                : ledger.decision(.noCoverage, "the rerun did not reach the mutated code", again.result.counts))
+            : decide(pending, again, reached: reached, ledger: ledger)
+        return Decision(
+            site: decision.site,
+            verdict: decision.verdict,
+            reason: decision.reason + "; left out \(leftOut.joined(separator: ", ")), which failed before the "
+                + "mutated code ran",
+            evidence: decision.evidence,
+            nanoseconds: decision.nanoseconds,
+            tests: decision.tests
+        )
+    }
+
+    /// The verdict of a rerun alone.
+    func decide(_ pending: Pending, _ again: Execution, reached: Bool, ledger: Ledger) -> Decision {
         switch (pending.outcome, again.result.outcome) {
         case (_, .failed) where reached: return ledger.decision(.killed, again.result.reason, again.result.counts)
         case (.crashed, .crashed) where reached:

@@ -167,7 +167,9 @@ import Testing
                 <TestAction><TestPlans>
                 <TestPlanReference reference="container:App.xctestplan" default="YES"></TestPlanReference>
                 <TestPlanReference reference="container:Other.xctestplan"></TestPlanReference>
-                </TestPlans></TestAction>
+                </TestPlans>
+                <Testables><TestableReference skipped="NO">\(reference("LegacyUITests"))</TestableReference></Testables>
+                </TestAction>
                 </Scheme>
                 """
             try Data(scheme.utf8).write(to: URL(fileURLWithPath: schemes + "/App.xcscheme"))
@@ -183,8 +185,9 @@ import Testing
                 container: "App.xcodeproj",
                 scheme: "App",
                 testPlan: nil,
-                keep: ["FeatureTests", "MissingTests"]
+                keep: ["FeatureTests", "MissingTests", "LegacyUITests"]
             )
+            // A scheme testable the plan does not list runs nothing under the plan: not kept.
             #expect(try result.get() == ["FeatureTests"])
             let edited = try String(contentsOfFile: schemes + "/App.xcscheme", encoding: .utf8)
             #expect(!edited.contains("Other.xctestplan"))
@@ -200,7 +203,7 @@ import Testing
                 container: "App.xcodeproj",
                 scheme: "App",
                 testPlan: nil,
-                keep: ["Absent"]
+                keep: ["Absent", "LegacyUITests"]
             )
             #expect((try? none.get()) == nil)
         }

@@ -17,20 +17,23 @@ import Testing
         let controlsSwiftTesting: Bool
         let requests = Mutex<[TestRunRequest]>([])
         let respond: @Sendable (TestRunRequest) -> TestRunResult
+        let reaches: @Sendable (TestRunRequest) -> Bool
 
         init(
             kind: String = "scripted",
             controlsSwiftTesting: Bool = true,
+            reaches: @escaping @Sendable (TestRunRequest) -> Bool = { _ in true },
             _ respond: @escaping @Sendable (TestRunRequest) -> TestRunResult
         ) {
             self.kind = kind
             self.controlsSwiftTesting = controlsSwiftTesting
+            self.reaches = reaches
             self.respond = respond
         }
 
         func run(_ request: TestRunRequest) async throws -> TestRunResult {
             requests.withLock { $0.append(request) }
-            if !request.activeID.isEmpty {
+            if !request.activeID.isEmpty, reaches(request) {
                 FileManager.default.createFile(
                     atPath: request.coverageDirectory + "/" + request.activeID,
                     contents: nil

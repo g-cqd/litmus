@@ -90,8 +90,14 @@ enum XcodeBuildNarrowing {
                 for other in references where other !== reference { other.detach() }
             }
             let testables = testAction.elements(forName: "Testables").first?.elements(forName: "TestableReference")
+            // With a test plan, Xcode runs the plan's targets and ignores the scheme's testables: a testable the plan
+            // does not list is kept in the scheme but runs nothing, so it is not reported as kept.
             for testable in testables ?? [] {
-                if let name = blueprint(testable), keep.contains(name) { kept.insert(name) } else { testable.detach() }
+                if let name = blueprint(testable), keep.contains(name) {
+                    if plan == nil { kept.insert(name) }
+                } else {
+                    testable.detach()
+                }
             }
             guard !kept.isEmpty else {
                 throw LitmusFailure("none of the covering test targets is in the scheme's tests")

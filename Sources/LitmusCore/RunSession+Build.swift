@@ -6,6 +6,7 @@ extension RunSession {
     /// three times, before its failure counts.
     func executeBuild() async throws -> ProcessOutput {
         var waited = 0
+        if driver.usesXcode { removeTestRuns() }
         while true {
             traceNotes()
             options.trace("build: started (deadline \(options.buildTimeout) s)")
@@ -30,6 +31,18 @@ extension RunSession {
                     + "retried after 20 s (\(waited) of 3)"
             )
             try await Task.sleep(for: .seconds(20))
+        }
+    }
+
+    /// Removes the `.xctestrun` files an earlier build left in the products directory. Every build-for-testing writes
+    /// its own, and its name depends on what was built (`…iphonesimulator27.2-arm64.xctestrun` for a build narrowed to
+    /// unit tests, `…iphonesimulator27.2.xctestrun` for one with a UI test target): in a persistent workspace an earlier
+    /// run's file would stay beside this build's, and the run could not tell which one describes it.
+    func removeTestRuns() {
+        let products = artifacts + "/DerivedData/Build/Products"
+        guard let names = try? FileManager.default.contentsOfDirectory(atPath: products) else { return }
+        for name in names where name.hasSuffix(".xctestrun") {
+            try? FileManager.default.removeItem(atPath: products + "/" + name)
         }
     }
 
