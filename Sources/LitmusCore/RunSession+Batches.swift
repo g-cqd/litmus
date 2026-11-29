@@ -8,6 +8,8 @@ extension RunSession {
         var controlBudget: [String: Int] = [:]
         var lastBuild = Duration.zero
         var buildIndex = 0
+        /// The batches built once more after failing outside the mutated code, by their mutants' ids.
+        var retried: Set<[String]> = []
     }
 
     /// How many schema builds a lineage of one batch may spend isolating the mutants that break its control: enough
@@ -63,6 +65,20 @@ extension RunSession {
                     !build.timedOut && group.count > 1 && !suspects.isEmpty && suspects.count < group.count
                     && (diagnostics.soleCulprit(in: installedGroup.rendered) != nil
                         || diagnostics.errors.allSatisfy { installedGroup.rendered[$0.path] != nil })
+                // Not one error in the mutated code (a build-tool plugin timing out under load, a flaky script): the
+                // build failed for a reason that is not the mutants'. The same batch is built once more before Litmus
+                // builds the unmutated subject or splits the batch, either of which costs builds and control runs.
+                if !build.timedOut, suspects.isEmpty,
+                    diagnostics.errors.allSatisfy({ installedGroup.rendered[$0.path] == nil }),
+                    queue.retried.insert(group.map(\.id)).inserted
+                {
+                    artifact.notes.append(
+                        "\(name) failed outside the mutated code (\(Self.firstError(build))); built once more before "
+                            + "splitting its \(group.count) mutant(s)"
+                    )
+                    queue.pending.append(group)
+                    continue
+                }
                 if established == nil, !unmutatedBuilt, !attributed {
                     // No baseline yet and the errors are not the mutants': the unmutated build tells a broken subject
                     // (the run stops) from mutants that do not compile (the group is split below), and becomes the
@@ -138,6 +154,13 @@ extension RunSession {
         try writeLog(build, path: "\(logs)/\(name)-build.log")
         account("build", since: phase)
         return (installedGroup, build)
+    }
+
+    /// The first line of a build's output that reports an error, for a note; "no error reported" without one.
+    static func firstError(_ build: ProcessOutput) -> String {
+        let text = String(decoding: build.stdout + build.stderr, as: UTF8.self)
+        let line = text.split(separator: "\n").first { $0.contains("error:") }
+        return line.map { String($0.trimmingCharacters(in: .whitespaces).prefix(200)) } ?? "no error reported"
     }
 
     /// A schema that did not build: a lone mutant is unviable when the compiler blames its own file; a group splits

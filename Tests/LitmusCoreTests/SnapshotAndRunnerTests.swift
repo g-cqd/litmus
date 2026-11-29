@@ -73,6 +73,8 @@ private final class FakeExecutor: ProcessExecutor {
         var diagnosticOffset = 0
         /// How long each build takes.
         var buildDelay: Duration = .zero
+        /// The first builds that fail for a reason outside the code (a build-tool plugin timing out).
+        var transientBuildFailures = 0
     }
     let config: Config
     let calls = Mutex<[[String: String]]>([])
@@ -105,8 +107,21 @@ private final class FakeExecutor: ProcessExecutor {
         supervision: Supervision
     ) async throws -> ProcessOutput {
         if command.arguments.contains("--build-tests") {
-            builds.withLock { $0 += 1 }
+            let build = builds.withLock {
+                $0 += 1
+                return $0
+            }
             if config.buildDelay > .zero { try await Task.sleep(for: config.buildDelay) }
+            if build <= config.transientBuildFailures {
+                let message = "error: redundantViewBuilder rule timed out in \(directory)/Sources/Other.swift."
+                return ProcessOutput(
+                    exitStatus: 1,
+                    stdout: Array(message.utf8),
+                    stderr: [],
+                    truncated: false,
+                    timedOut: false
+                )
+            }
             if let poison = config.poison {
                 for path in sources(directory) {
                     let text = try String(contentsOfFile: path, encoding: .utf8)
@@ -1356,4 +1371,29 @@ private func activeID(in environment: [String: String]) -> String {
     let (plain, plainBase) = try await run(FakeExecutor())
     defer { try? FileManager.default.removeItem(at: plainBase) }
     #expect(plain.policy?.tradeOffs == nil)
+}
+
+@Test(.timeLimit(.minutes(10)))
+func `a schema build that fails outside the mutated code is built once more, not split`() async throws {
+    let executor = FakeExecutor(.init(transientBuildFailures: 1))
+    let (result, base) = try await run(executor, source: twoSites)
+    defer { try? FileManager.default.removeItem(at: base) }
+    #expect(result.results.map(\.verdict) == [.killed, .killed])
+    // The failed build, then the same batch again: no unmutated build, no split.
+    #expect(executor.builds.withLock { $0 } == 2)
+    #expect(result.policy?.baselineBuild == "inactive-schema")
+    #expect(
+        result.notes.contains {
+            $0.contains("failed outside the mutated code (error: redundantViewBuilder rule timed out")
+        }
+    )
+}
+
+@Test(.timeLimit(.minutes(10)))
+func `a batch failing outside the mutated code twice falls back to the unmutated build`() async throws {
+    let executor = FakeExecutor(.init(transientBuildFailures: 2))
+    let (result, base) = try await run(executor, source: twoSites)
+    defer { try? FileManager.default.removeItem(at: base) }
+    #expect(result.results.map(\.verdict) == [.killed, .killed])
+    #expect(result.policy?.baselineBuild == "unmutated (the first schema did not build)")
 }
