@@ -3,9 +3,9 @@ name: Proofs
 on:
   push:
     branches: [main]
-    paths: ["proofs/**", "Sources/**", "Tests/Fixtures/proofs/**", "docs/proofs.md", "Package.resolved", ".github/workflows/proofs.yml"]
+    paths: ["proofs/**", "Sources/**", "Tests/**", "docs/proofs.md", "Package.resolved", ".fcheck.json", ".fcheck-proofs.json", ".github/workflows/proofs.yml"]
   pull_request:
-    paths: ["proofs/**", "Sources/**", "Tests/Fixtures/proofs/**", "docs/proofs.md", "Package.resolved", ".github/workflows/proofs.yml"]
+    paths: ["proofs/**", "Sources/**", "Tests/**", "docs/proofs.md", "Package.resolved", ".fcheck.json", ".fcheck-proofs.json", ".github/workflows/proofs.yml"]
   workflow_dispatch:
 
 permissions:
@@ -40,13 +40,33 @@ jobs:
         run: |
           lake exe vectors > "$RUNNER_TEMP/closure-vectors.jsonl"
           diff -q "$RUNNER_TEMP/closure-vectors.jsonl" ../Tests/Fixtures/proofs/closure-vectors.jsonl
-      - name: Proofs and code cite each other
+      # fcheck reads every `// @fc:proof` directive (Litmus's code and analyzerkit's at the pinned revision), asks the Lean
+      # project for each cited name's statement and axioms, and compares with .fcheck-proofs.json.
+      - name: Proofs and code cite each other (fcheck proofs)
+        env:
+          FCHECK_VERSION: 0.5.0
+          FCHECK_SHA256: 1720248eaf68aef5082f18c75edda6a13abcf17d0e2f2c056fcd08449ab25bf7
         run: |
+          archive="fcheck-$FCHECK_VERSION-linux-x86_64.tar.gz"
+          curl -fsSL -o "$RUNNER_TEMP/$archive" "https://github.com/g-cqd/fcheck/releases/download/v$FCHECK_VERSION/$archive"
+          echo "$FCHECK_SHA256  $RUNNER_TEMP/$archive" | sha256sum -c -
+          tar -xzf "$RUNNER_TEMP/$archive" -C "$RUNNER_TEMP"
+          fcheck="$RUNNER_TEMP/fcheck-$FCHECK_VERSION-linux-x86_64/fcheck"
           revision=$(python3 -c 'import json; print(next(p["state"]["revision"] for p in json.load(open("Package.resolved"))["pins"] if p["identity"] == "analyzerkit"))')
           git init -q "$RUNNER_TEMP/analyzerkit"
           git -C "$RUNNER_TEMP/analyzerkit" fetch -q --depth 1 https://github.com/g-cqd/analyzerkit.git "$revision"
           git -C "$RUNNER_TEMP/analyzerkit" checkout -q FETCH_HEAD
-          ANALYZERKIT="$RUNNER_TEMP/analyzerkit" python3 proofs/trace.py
+          "$fcheck" proofs Sources Tests "$RUNNER_TEMP/analyzerkit/Sources/ProjectModel" --config .fcheck.json --no-build --strict
+      # Every statement the code must cite is explained in docs/proofs.md.
+      - name: Required statements are documented
+        run: |
+          python3 - <<'EOF'
+          import json, sys
+          doc = open("docs/proofs.md").read()
+          missing = [r for r in json.load(open(".fcheck.json"))["proofs"]["require"] if f"`{r.split('.')[-1]}`" not in doc]
+          for name in missing: print(f"::error::{name} is required by .fcheck.json but not explained in docs/proofs.md")
+          sys.exit(1 if missing else 0)
+          EOF
       # `--wfail` already fails on a `sorry` (Lean warns on each), and Litmus/Audit.lean pins the axioms of the headline
       # theorems (`sorryAx` among them): this step refuses an `axiom` declaration anywhere.
       - name: No axiom declaration

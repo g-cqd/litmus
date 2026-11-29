@@ -44,6 +44,19 @@ The unsafe option `--unsafe-package-tests` is outside this page: it leaves out t
   narrows nothing for that file. Code reached only dynamically (loaded by name, plugins) is outside the graph.
 - **A3, isolation** (exactness only, not soundness). A run fails exactly when one of its tests fails alone.
 
+## How the code is tied to the proofs
+
+- **Citations.** Each declaration a statement is about carries a `// @fc:proof <role> lean:<name>` comment (`realizes`,
+  `establishes`, `relies`, `checked`); analyzerkit's `ReverseClosure` and `dependencyEdges` carry theirs. CI runs
+  [`fcheck proofs`](https://github.com/g-cqd/fcheck/blob/main/docs/proofs.md) (`--strict`): every cited name is
+  declared, rests only on Lean's standard axioms, and has the statement recorded in `.fcheck-proofs.json`; every
+  theorem `.fcheck.json` requires is cited and explained on this page. A changed statement fails until the code citing
+  it is read against it again and the lock is rewritten (`fcheck proofs Sources Tests --write-lock`).
+- **Differential test.** `proofs/Vectors.lean` runs the proved closure on 500 generated graphs;
+  `ProofVectorTests` checks the Swift closure against them, and CI regenerates them from the proofs.
+- **Kernel replay and axioms.** CI builds with warnings as errors, replays the compiled proofs with `leanchecker`, and
+  `proofs/Litmus/Audit.lean` pins the axioms of each headline theorem.
+
 ## Per-test reach
 
 The suites that reached a mutant come from the control run: under `xcodebuild`, a probe library inserted into the test
