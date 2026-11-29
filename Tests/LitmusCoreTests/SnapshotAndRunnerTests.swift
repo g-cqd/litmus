@@ -62,6 +62,8 @@ private final class FakeExecutor: ProcessExecutor {
         var active = Active.fail
         var poison: String?
         var poisonDiagnostic = true
+        /// The error points at the poisoned replacement itself (its column), as swiftc does for a type error there.
+        var poisonAtReplacement = false
         /// An inactive control run fails while any source holds this text: a replacement that breaks the suite even
         /// when its mutant is not active.
         var controlPoison: String?
@@ -110,8 +112,14 @@ private final class FakeExecutor: ProcessExecutor {
                     let text = try String(contentsOfFile: path, encoding: .utf8)
                     let lines = text.components(separatedBy: "\n")
                     if let line = lines.firstIndex(where: { $0.contains(poison) }) {
+                        let column =
+                            config.poisonAtReplacement
+                            ? (lines[line].range(of: poison).map {
+                                lines[line].utf8.distance(from: lines[line].startIndex, to: $0.lowerBound)
+                            } ?? 4)
+                                + 1 : 5
                         let message =
-                            config.poisonDiagnostic ? "\(path):\(line + 1):5: error: poisoned" : "error: failed"
+                            config.poisonDiagnostic ? "\(path):\(line + 1):\(column): error: poisoned" : "error: failed"
                         return ProcessOutput(
                             exitStatus: 1,
                             stdout: Array(message.utf8),
@@ -307,9 +315,29 @@ func `a mutant that does not compile is isolated by its diagnostic; the others s
     let verdicts = Dictionary(uniqueKeysWithValues: result.results.map { ($0.mutation.original, $0.verdict) })
     #expect(verdicts == ["x": .killed, "y": .unviable])
     #expect(result.isSuccessfulExecution)
-    // The first schema did not build: the unmutated build told a sound subject from an unviable mutant, and became
-    // the baseline. Schema (x, y), unmutated, schema (x), schema (y).
-    #expect(executor.builds.withLock { $0 } == 4)
+    // The first schema did not build, and its error falls on one mutant's line: the subject builds without it, so no
+    // unmutated build is needed, and the first schema that builds is the baseline. Schema (x, y), (x), then (y) alone.
+    #expect(executor.builds.withLock { $0 } == 3)
+    #expect(result.policy?.baselineBuild == "inactive-schema")
+}
+
+@Test(.timeLimit(.minutes(10)))
+func `a mutant whose error is inside its own branch is unviable without a build of its own`() async throws {
+    let executor = FakeExecutor(.init(poison: "!(y)", poisonAtReplacement: true))
+    let (result, base) = try await run(executor, source: twoSites)
+    defer { try? FileManager.default.removeItem(at: base) }
+    let verdicts = Dictionary(uniqueKeysWithValues: result.results.map { ($0.mutation.original, $0.verdict) })
+    #expect(verdicts == ["x": .killed, "y": .unviable])
+    // Schema (x, y) fails inside y's branch: y is unviable there; schema (x) builds and is the baseline.
+    #expect(executor.builds.withLock { $0 } == 2)
+    #expect(result.policy?.baselineBuild == "inactive-schema")
+}
+
+@Test(.timeLimit(.minutes(10)))
+func `an error no mutant's branch explains still builds the unmutated subject first`() async throws {
+    let executor = FakeExecutor(.init(poison: "!(y)", poisonDiagnostic: false))
+    let (result, base) = try await run(executor, source: twoSites)
+    defer { try? FileManager.default.removeItem(at: base) }
     #expect(result.policy?.baselineBuild == "unmutated (the first schema did not build)")
 }
 

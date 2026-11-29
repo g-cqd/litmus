@@ -26,9 +26,13 @@ extension RunSession {
             established = try await establish()
             artifact.policy?.baselineBuild = "unmutated"
         }
-        // Changed-line mutants are batched apart and first: a budget spends itself on them before the rest.
+        // With a time budget, changed-line mutants are batched apart and first, so the budget spends itself on them
+        // before the rest. Without one, every mutant shares the batches: each batch costs a build and a control run of
+        // every covering test.
         let first = Set(plan.scope?.onChangedLines ?? toRun.map(\.id))
-        let classes = [toRun.filter { first.contains($0.id) }, toRun.filter { !first.contains($0.id) }]
+        let classes =
+            budgetEnd == nil
+            ? [toRun] : [toRun.filter { first.contains($0.id) }, toRun.filter { !first.contains($0.id) }]
         var queue = BatchQueue(
             pending: Array(classes.flatMap { SchemaWriter.batches($0, limit: options.batchSize) }.reversed())
         )
@@ -52,9 +56,17 @@ extension RunSession {
             guard build.exitStatus == 0, !build.timedOut else {
                 try installedGroup.restore()
                 installed = nil
-                if established == nil, !unmutatedBuilt {
-                    // No baseline yet: the unmutated build tells a broken subject (the run stops) from mutants that
-                    // do not compile (the group is split below), and becomes the baseline.
+                // The errors are the mutants' when they fall inside some, not all, of the group's branches.
+                let diagnostics = CompilerDiagnostics(build, snapshotRoot: snapshot.root)
+                let suspects = Set(diagnostics.suspects(in: installedGroup.rendered))
+                let attributed =
+                    !build.timedOut && group.count > 1 && !suspects.isEmpty && suspects.count < group.count
+                    && (diagnostics.soleCulprit(in: installedGroup.rendered) != nil
+                        || diagnostics.errors.allSatisfy { installedGroup.rendered[$0.path] != nil })
+                if established == nil, !unmutatedBuilt, !attributed {
+                    // No baseline yet and the errors are not the mutants': the unmutated build tells a broken subject
+                    // (the run stops) from mutants that do not compile (the group is split below), and becomes the
+                    // baseline. When the errors fall inside some mutants' branches, the subject builds without them.
                     try await buildUnmutated()
                     unmutatedBuilt = true
                     established = try await establish()
@@ -164,6 +176,21 @@ extension RunSession {
                 into: &artifact,
                 sink
             )
+        } else if let culprit = diagnostics.soleCulprit(in: installedGroup.rendered),
+            let site = group.first(where: { $0.id == culprit })
+        {
+            // Every error is inside this mutant's own branch, the only code it adds: it does not compile, without a
+            // build of its own. The others build again without it.
+            let message = diagnostics.errors.first?.message ?? "no compiler diagnostic"
+            try runner.record(
+                site,
+                .unviable,
+                "does not compile: \(message)",
+                ["logs/\(name)-build.log"],
+                into: &artifact,
+                sink
+            )
+            queue.pending.append(group.filter { $0.id != culprit })
         } else {
             let suspects = Set(diagnostics.suspects(in: installedGroup.rendered))
             let named = group.filter { suspects.contains($0.id) }

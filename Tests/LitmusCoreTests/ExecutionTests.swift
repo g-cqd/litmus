@@ -50,6 +50,47 @@ import Testing
     #expect(diagnostics.suspects(in: [root + "/Sources/F.swift": schema]) == ["aaaaaaaaaaaaaaaa"])
 }
 
+@Test func `a sole culprit is named only when every error is inside that one mutant's own branch`() throws {
+    let root = "/tmp/litmus-culprit"
+    func diagnostics(_ lines: [String]) -> CompilerDiagnostics {
+        let text = lines.map { "\(root)/Sources/F.swift:\($0): error: e\n" }.joined()
+        return CompilerDiagnostics(
+            ProcessOutput(exitStatus: 1, stdout: Array(text.utf8), stderr: [], truncated: false, timedOut: false),
+            snapshotRoot: root
+        )
+    }
+    // Line 2 spans bytes 10..<20; mutant a's branch is bytes 12..<16, b's is 16..<20.
+    var schema = RenderedSchema(
+        text: "123456789\nabcdefghij\n",
+        lines: ["aaaaaaaaaaaaaaaa": 2...2, "bbbbbbbbbbbbbbbb": 2...2]
+    )
+    schema.branchBytes = ["aaaaaaaaaaaaaaaa": 12..<16, "bbbbbbbbbbbbbbbb": 16..<20]
+    let rendered = [root + "/Sources/F.swift": schema]
+    #expect(diagnostics(["2:3", "2:5"]).soleCulprit(in: rendered) == "aaaaaaaaaaaaaaaa")
+    // Errors in two branches, outside every branch, without a column, or in another file: no sole culprit.
+    #expect(diagnostics(["2:3", "2:8"]).soleCulprit(in: rendered) == nil)
+    #expect(diagnostics(["2:3", "1:2"]).soleCulprit(in: rendered) == nil)
+    #expect(diagnostics(["2"]).soleCulprit(in: rendered) == nil)
+    let elsewhere = CompilerDiagnostics(
+        ProcessOutput(
+            exitStatus: 1,
+            stdout: Array("\(root)/Sources/G.swift:1:1: error: e\n".utf8),
+            stderr: [],
+            truncated: false,
+            timedOut: false
+        ),
+        snapshotRoot: root
+    )
+    #expect(elsewhere.soleCulprit(in: rendered) == nil)
+}
+
+@Test func `a narrowed run under xcodebuild is given at least 60 s; other runs keep the configured minimum`() {
+    #expect(Judge.minimumDeadline(tests: ["T/Suite"], harness: "xcodebuild", configured: 3) == 60)
+    #expect(Judge.minimumDeadline(tests: ["T/Suite"], harness: "xcodebuild", configured: 90) == 90)
+    #expect(Judge.minimumDeadline(tests: nil, harness: "xcodebuild", configured: 3) == 3)
+    #expect(Judge.minimumDeadline(tests: ["T/Suite"], harness: "swiftpm-direct", configured: 3) == 3)
+}
+
 @Test func `the chosen SwiftPM build system reaches every SwiftPM invocation`() throws {
     var driver = try BuildDriver(root: "/work/pkg", scheme: nil, destination: nil)
     driver.swiftPMBuildSystem = "native"

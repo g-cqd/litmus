@@ -87,34 +87,56 @@ struct CompilerDiagnostics {
         return String(decoding: output, as: UTF8.self)
     }
 
+    /// The one mutant every error falls inside, by the error's exact `(line, column)` within that mutant's own
+    /// replacement branch; nil when an error has no column, falls outside every branch, is in a file the batch did not
+    /// render, or two mutants are named. Such a mutant does not compile on its own: its branch is the only code it adds.
+    func soleCulprit(in rendered: [String: RenderedSchema]) -> String? {
+        var named: Set<String> = []
+        var cache: [String: [Int]] = [:]
+        for error in errors {
+            guard let schema = rendered[error.path], let column = error.column,
+                let id = Self.exactBranch(schema, path: error.path, line: error.line, column: column, cache: &cache)
+            else { return nil }
+            named.insert(id)
+        }
+        return named.count == 1 ? named.first : nil
+    }
+
+    /// The narrowest replacement branch of `schema` covering `(line, column)`.
+    private static func exactBranch(
+        _ schema: RenderedSchema,
+        path: String,
+        line: Int,
+        column: Int,
+        cache: inout [String: [Int]]
+    ) -> String? {
+        let starts: [Int]
+        if let cached = cache[path] {
+            starts = cached
+        } else {
+            var built = [0]
+            let utf8 = Array(schema.text.utf8)
+            for idx in utf8.indices where utf8[idx] == 0x0A { built.append(idx + 1) }
+            cache[path] = built
+            starts = built
+        }
+        guard line >= 1, line <= starts.count, column >= 1 else { return nil }
+        let offset = starts[line - 1] + (column - 1)
+        return schema.branchBytes.filter { $0.value.contains(offset) }
+            .min { ($0.value.count, $0.key) < ($1.value.count, $1.key) }?.key
+    }
+
     /// The mutants whose replacement covers an error's `(line, column)` byte offset (pinpointing the narrowest nested
     /// replacement branch when `column` is present), falling back to line-range matching otherwise.
     func suspects(in rendered: [String: RenderedSchema]) -> [String] {
         var ids: Set<String> = []
-        var lineStartsCache: [String: [Int]] = [:]
-        func byteOffset(in path: String, text: String, line: Int, column: Int) -> Int? {
-            let starts: [Int]
-            if let cached = lineStartsCache[path] {
-                starts = cached
-            } else {
-                var built = [0]
-                let utf8 = Array(text.utf8)
-                for idx in utf8.indices where utf8[idx] == 0x0A { built.append(idx + 1) }
-                lineStartsCache[path] = built
-                starts = built
-            }
-            guard line >= 1, line <= starts.count, column >= 1 else { return nil }
-            return starts[line - 1] + (column - 1)
-        }
+        var cache: [String: [Int]] = [:]
         for error in errors {
             guard let schema = rendered[error.path] else { continue }
             if let column = error.column,
-                let offset = byteOffset(in: error.path, text: schema.text, line: error.line, column: column),
-                let exact = schema.branchBytes
-                    .filter({ $0.value.contains(offset) })
-                    .min(by: { ($0.value.count, $0.key) < ($1.value.count, $1.key) })
+                let exact = Self.exactBranch(schema, path: error.path, line: error.line, column: column, cache: &cache)
             {
-                ids.insert(exact.key)
+                ids.insert(exact)
                 continue
             }
             for (id, lines) in schema.lines where lines.contains(error.line) { ids.insert(id) }

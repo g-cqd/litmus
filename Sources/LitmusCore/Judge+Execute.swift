@@ -110,7 +110,7 @@ extension Judge {
                 kind: kind,
                 cap: deadline,
                 factor: options.timeoutFactor,
-                minimum: options.minimumTimeout,
+                minimum: Self.minimumDeadline(tests: tests, harness: harness.kind, configured: options.minimumTimeout),
                 alone: !suffix.isEmpty
             ),
             failFast: active && options.failFast,
@@ -136,4 +136,12 @@ extension Judge {
         guard let tests = reach[site.id], !failing.isEmpty else { return false }
         return tests.isDisjoint(with: failing)
     }
+
+    /// The shortest deadline of a mutant's run. Narrowed runs under `xcodebuild` share one timing pool whatever the
+    /// suites, and each launch costs seconds before a test runs: at least 60 s, so a run of a large suite does not time
+    /// out on a deadline learnt from small ones and pay a rerun.
+    static func minimumDeadline(tests: [String]?, harness: String, configured: Int) -> Int {
+        tests != nil && harness == "xcodebuild" ? max(configured, 60) : configured
+    }
+
 }
