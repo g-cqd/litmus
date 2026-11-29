@@ -47,7 +47,13 @@ struct Store: AsyncParsableCommand {
         )
         @Argument(help: "Result store directory.") var directory: String
         @Option(help: "Remove records not touched within this many days.") var maxAgeDays: Int?
-        @Option(help: "Evict oldest records until allocated bytes fit within this cap (MiB).") var maxSizeMiB: Int?
+        @Option(
+            name: .customLong("max-size-mib"),
+            help: "Evict oldest records until allocated bytes fit within this cap (MiB)."
+        ) var maxSizeValue: Int?
+        /// The spelling before 1.4.10, derived from the property name.
+        @Option(name: .customLong("max-size-mi-b"), help: .hidden) var maxSizeLegacy: Int?
+        var maxSizeMiB: Int? { maxSizeValue ?? maxSizeLegacy }
 
         mutating func run() throws {
             try Store.execute { secret in
@@ -86,7 +92,11 @@ struct Store: AsyncParsableCommand {
         )
         @Argument(help: "Packed store archive file path.") var archive: String
         @Option(help: "Destination result store directory (created if missing).") var into: String
-        @Option(help: "Maximum store size in MiB after import.") var maxSizeMiB: Int = 2048
+        @Option(name: .customLong("max-size-mib"), help: "Maximum store size in MiB after import.")
+        var maxSizeValue: Int?
+        /// The spelling before 1.4.10, derived from the property name.
+        @Option(name: .customLong("max-size-mi-b"), help: .hidden) var maxSizeLegacy: Int?
+        var maxSizeMiB: Int { maxSizeValue ?? maxSizeLegacy ?? 2048 }
 
         mutating func run() throws {
             try Store.execute { secret in

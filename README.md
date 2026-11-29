@@ -90,6 +90,8 @@ The mutation score is detected mutations divided by detected plus undetected mut
 
 ## Documentation
 
+- [Recipes](docs/recipes.md): what to run for a goal (before pushing, a package or app gate, shortcuts, a schedule)
+- [Options](docs/options.md): every option of every command, and how to choose them
 - [Usage and configuration](docs/usage.md)
 - [Operators](docs/operators.md)
 - [CI and incremental runs](docs/ci.md)
@@ -97,6 +99,7 @@ The mutation score is detected mutations divided by detected plus undetected mut
 - [Testing and performance](docs/testing.md)
 - [CLI, exit-code, and schema stability](docs/stability.md)
 - [Invariants: restoration, cache soundness, shared-process equivalence](docs/formal/README.md)
+- [What narrowing is proved to keep](docs/proofs.md): the Lean proofs, their assumptions, and how the code cites them
 - [Benchmark against other Swift mutation testers](docs/benchmark.md)
 - [Security](SECURITY.md)
 - [Release notes](release-notes/v1.4.9.md)

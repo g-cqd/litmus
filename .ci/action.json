@@ -2,7 +2,14 @@
   "project": {
     "linux": false
   },
-  "quality": { "analyzers": ["deadwood", "dolly", "arcleak", "arcleak-obligations", "fcheck"],
+  "quality": {
+    "analyzers": [
+      "deadwood",
+      "dolly",
+      "arcleak",
+      "arcleak-obligations",
+      "fcheck"
+    ],
     "paths": [
       "Sources"
     ],
@@ -30,7 +37,13 @@
         "dispatch"
       ],
       "os": "macOS",
-      "title": "Integration \u00b7 Mutation Smoke"
+      "title": "Integration · Mutation Smoke"
+    },
+    {
+      "id": "doc-options",
+      "run": "swift build --product litmus && .ci/swift-ci options \"$(swift build --show-bin-path)/litmus\" README.md docs",
+      "after": "macos-debug",
+      "title": "Documentation · Options"
     }
   ],
   "swift": {
@@ -45,5 +58,10 @@
       "bench/**"
     ]
   },
-  "licenses": { "enabled": true, "overrides": { "swift-lmdb": "OLDAP-2.8" } }
+  "licenses": {
+    "enabled": true,
+    "overrides": {
+      "swift-lmdb": "OLDAP-2.8"
+    }
+  }
 }
