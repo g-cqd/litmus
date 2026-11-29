@@ -221,6 +221,9 @@ extension RunSession {
     /// covering run of a narrowed survivor, on which `Narrowing.no_lost_kill` rests. Without it
     /// (`--no-recheck-survivors`) a narrowed survivor is final, and its verdict is the full one only under isolation
     /// (`Narrowing.narrowed_exact`, hypothesis `Narrowing.Isolated`).
+    // @fc:proof realizes lean:Litmus.Narrowing.killedNarrowed
+    // @fc:proof relies lean:Litmus.Narrowing.no_lost_kill
+    // @fc:proof relies lean:Litmus.Narrowing.narrowed_exact
     func keep(_ decision: Judge.Decision, judge: Judge, narrowed: inout [Judge.Decision]) throws {
         if options.recheckSurvivors, decision.verdict == .survived, judge.selected(decision.site) != nil {
             narrowed.append(decision)

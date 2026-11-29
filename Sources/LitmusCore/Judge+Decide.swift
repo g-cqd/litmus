@@ -90,6 +90,7 @@ extension Judge {
     /// The runs of `site`'s reaching tests, as ``stagedRun(_:_:deadline:ledger:)`` makes them: the hostless units, then
     /// the app-hosted ones, when it has both; else one run of them all. Nil without per-test reach. Each run's tests
     /// are what a control without the mutant must pass before a kill among them is trusted (`verifySelections`).
+    // @fc:proof realizes lean:Litmus.Narrowing.runFails
     func selectionStages(_ site: Mutation) -> [[String]]? {
         guard let tests = selected(site) else { return nil }
         let hosted = tests.filter { $0.split(separator: "/").first.map { hostedModules.contains(String($0)) } ?? false }

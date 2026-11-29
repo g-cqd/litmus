@@ -9,6 +9,7 @@ extension ProjectClassification {
     /// Without `packageOnly`, narrowing needs every test target that can run the file's code
     /// (`Narrowing.detecting_run_meets_covering`, proofs/Litmus/Narrowing.lean): when the project does not tell them all
     /// (``TestTargetCoverage/incomplete``), none is returned, and the callers narrow nothing.
+    // @fc:proof relies lean:Litmus.Narrowing.detecting_run_meets_covering
     func coveringTestTargets(_ path: String, packageOnly: Bool) -> (targets: [ProjectTarget], narrowed: Bool) {
         let coverage = testTargetCoverage(covering: path)
         guard coverage.isComplete || packageOnly else { return ([], false) }

@@ -1,0 +1,13 @@
+{
+  "proofs": {
+    "lean": { "project": "proofs", "imports": ["Litmus"] },
+    "require": [
+      "lean:Litmus.Covering.close_exact",
+      "lean:Litmus.Covering.covers_mono",
+      "lean:Litmus.Narrowing.no_lost_kill",
+      "lean:Litmus.Narrowing.narrowed_kill_genuine",
+      "lean:Litmus.Narrowing.detecting_run_meets_covering",
+      "lean:Litmus.Narrowing.narrowed_exact"
+    ]
+  }
+}

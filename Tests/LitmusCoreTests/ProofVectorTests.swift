@@ -6,6 +6,8 @@ import Testing
 /// (proofs/Litmus/Covering.lean): `proofs/Vectors.lean` computes `Tests/Fixtures/proofs/closure-vectors.jsonl`, and CI
 /// regenerates it from the proofs and fails on a difference. A difference here means the code is not the algorithm the
 /// proof is about.
+// @fc:proof checked lean:Litmus.Covering.close
+// @fc:proof checked lean:Litmus.Covering.close_exact
 @Suite struct ProofVectorTests {
     struct Vector: Decodable {
         let edges: [[Int]]

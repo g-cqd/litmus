@@ -1,0 +1,16 @@
+{
+  "statements" : {
+    "lean:Litmus.Covering.close" : "468964796",
+    "lean:Litmus.Covering.close_exact" : "2320339133",
+    "lean:Litmus.Covering.covers_mono" : "2866416037",
+    "lean:Litmus.Narrowing.Inert" : "2031362504",
+    "lean:Litmus.Narrowing.Suite" : "2301245127",
+    "lean:Litmus.Narrowing.detecting_run_meets_covering" : "1702936225",
+    "lean:Litmus.Narrowing.killedNarrowed" : "2665226418",
+    "lean:Litmus.Narrowing.narrowed_exact" : "1169070513",
+    "lean:Litmus.Narrowing.narrowed_kill_genuine" : "794651275",
+    "lean:Litmus.Narrowing.no_lost_kill" : "3245256117",
+    "lean:Litmus.Narrowing.runFails" : "2338170305"
+  },
+  "version" : 1
+}

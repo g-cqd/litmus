@@ -8,6 +8,7 @@ extension SchemaWriter {
     /// Emits the per-file runtime without adding `import Foundation`, using `@_silgen_name` C bindings for environment
     /// and marker/trace file I/O so files in modules with `internal import Foundation` or `private import Foundation`
     /// never suffer access-level import collisions.
+    // @fc:proof establishes lean:Litmus.Narrowing.Inert
     static func runtime(symbol: String, switches: [(id: String, slot: Int)], token: String) -> String {
         func key(_ base: String) -> String { ActivationEnvironment.key(base, token: token) }
         let byteCount = SharedControlLayout.byteCount

@@ -17,6 +17,7 @@ internal import Foundation
 /// raise (no unknown selector, no key-value coding) or trap on a precondition (no private initializer: one tried while
 /// probing crashed the test host). Whatever does not check out names no test, and the mutant keeps running every
 /// covering module: the probe can narrow less, never wrongly.
+// @fc:proof establishes lean:Litmus.Narrowing.Suite -- the relation `reaches`, per test unit, under xcodebuild
 enum XcodeTestProbe {
     /// The C symbol the schema runtime looks up (`dlsym`); versioned with the record it returns.
     static let symbol = "litmus_current_test_v1"

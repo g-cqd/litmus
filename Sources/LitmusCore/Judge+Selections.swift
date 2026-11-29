@@ -9,6 +9,7 @@ extension Judge {
     /// The hypothesis `hU` of `Narrowing.narrowed_kill_genuine` (proofs/Litmus/Narrowing.lean): a narrowed kill comes from a
     /// run that passes without the mutant. A single pass sees the reaching tests run together with every other test;
     /// alone, a suite can fail on its own (it relied on another's state), and a failure there is not the mutant's.
+    // @fc:proof establishes lean:Litmus.Narrowing.narrowed_kill_genuine
     mutating func controlSelections(_ covered: [Mutation], name: String, workers: Int) async throws -> Int {
         let runs = Set(covered.flatMap { selectionStages($0) ?? [] })
             .sorted { $0.joined(separator: "\u{0}") < $1.joined(separator: "\u{0}") }
