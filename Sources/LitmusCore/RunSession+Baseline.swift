@@ -13,6 +13,9 @@ extension RunSession {
         var counts = TestCounts(passed: 0, failed: 0, skipped: 0)
         /// Tests that failed the unmodified suite once and passed it when run again, left out of every run.
         var flaky: [String] = []
+        /// Whether the baseline records per-test reach: its reruns record it too, or a retried baseline would narrow
+        /// nothing.
+        var collectsReach = false
     }
 
     /// The baseline from the current build (unmutated, or a schema with no mutant active): harness, workers,
@@ -159,7 +162,8 @@ extension RunSession {
             pool: made.pool,
             judge: judge,
             execution: execution,
-            suiteCPU: ChildUsage.cpuSeconds() - usageBefore
+            suiteCPU: ChildUsage.cpuSeconds() - usageBefore,
+            collectsReach: singlePassReach
         )
         // The helper `xcodebuild` replaced, retried once `xcodebuild` has quarantined the targets that truly fail.
         let fellBackFrom = try await fallBackToXcodebuild(&run)
@@ -332,7 +336,12 @@ extension RunSession {
     /// The unmodified suite once more on `run`'s judge, which becomes its execution and suite cost.
     func rerunBaseline(_ run: inout BaselineRun, name: String) async throws {
         let usageBefore = ChildUsage.cpuSeconds()
-        run.execution = try await run.judge.execute(name: name, activeID: "", deadline: options.timeoutCap)
+        run.execution = try await run.judge.execute(
+            name: name,
+            activeID: "",
+            deadline: options.timeoutCap,
+            collectPerTestReach: run.collectsReach && run.harness.recordsPerTestReach
+        )
         run.suiteCPU = ChildUsage.cpuSeconds() - usageBefore
     }
 }

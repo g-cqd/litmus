@@ -7,9 +7,9 @@ public struct TestRunRequest: Sendable {
     /// The mutant to activate, or empty for an inactive control.
     public let activeID: String
     /// A fresh directory for activation markers.
-    public let coverageDirectory: String
+    public var coverageDirectory: String
     /// A fresh `TMPDIR`, so tests that use fixed temporary names do not collide across workers.
-    public let temporaryDirectory: String
+    public var temporaryDirectory: String
     /// Deadline for the whole suite, in seconds.
     public let deadline: Int
     /// Stop at the first structured test failure (Swift Testing event stream).
