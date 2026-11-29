@@ -376,7 +376,7 @@ Remove corrupt records, expired records, and records exceeding a size cap.
 | Options | Default | What it does |
 | --- | --- | --- |
 | `--max-age-days <max-age-days>` |  | Remove records not touched within this many days. |
-| `--max-size-mib <max-size-mib>` |  | Evict oldest records until allocated bytes fit within this cap (MiB). |
+| `--max-size-mib <max-size-mib>` |  | Store size cap in MiB: the oldest records are evicted until the store fits (unpack: 2048 by default). |
 
 
 ## `litmus store pack`
@@ -407,7 +407,7 @@ Unpack and verify records from a packed archive into a result store.
 | Options | Default | What it does |
 | --- | --- | --- |
 | `--into <into>` |  | Destination result store directory (created if missing). |
-| `--max-size-mib <max-size-mib>` |  | Maximum store size in MiB after import. |
+| `--max-size-mib <max-size-mib>` |  | Store size cap in MiB: the oldest records are evicted until the store fits (unpack: 2048 by default). |
 
 
 ## `litmus mcp`

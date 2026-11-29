@@ -47,13 +47,8 @@ struct Store: AsyncParsableCommand {
         )
         @Argument(help: "Result store directory.") var directory: String
         @Option(help: "Remove records not touched within this many days.") var maxAgeDays: Int?
-        @Option(
-            name: .customLong("max-size-mib"),
-            help: "Evict oldest records until allocated bytes fit within this cap (MiB)."
-        ) var maxSizeValue: Int?
-        /// The spelling before 1.4.10, derived from the property name.
-        @Option(name: .customLong("max-size-mi-b"), help: .hidden) var maxSizeLegacy: Int?
-        var maxSizeMiB: Int? { maxSizeValue ?? maxSizeLegacy }
+        @OptionGroup var maxSize: StoreSizeCap
+        var maxSizeMiB: Int? { maxSize.mib }
 
         mutating func run() throws {
             try Store.execute { secret in
@@ -92,11 +87,8 @@ struct Store: AsyncParsableCommand {
         )
         @Argument(help: "Packed store archive file path.") var archive: String
         @Option(help: "Destination result store directory (created if missing).") var into: String
-        @Option(name: .customLong("max-size-mib"), help: "Maximum store size in MiB after import.")
-        var maxSizeValue: Int?
-        /// The spelling before 1.4.10, derived from the property name.
-        @Option(name: .customLong("max-size-mi-b"), help: .hidden) var maxSizeLegacy: Int?
-        var maxSizeMiB: Int { maxSizeValue ?? maxSizeLegacy ?? 2048 }
+        @OptionGroup var maxSize: StoreSizeCap
+        var maxSizeMiB: Int { maxSize.mib ?? 2048 }
 
         mutating func run() throws {
             try Store.execute { secret in
@@ -112,4 +104,16 @@ struct Store: AsyncParsableCommand {
             }
         }
     }
+}
+
+/// `--max-size-mib` of `store gc` and `store unpack`, with its spelling before 1.4.10 (`--max-size-mi-b`, derived from
+/// a property name) still read.
+struct StoreSizeCap: ParsableArguments {
+    @Option(
+        name: .customLong("max-size-mib"),
+        help: "Store size cap in MiB: the oldest records are evicted until the store fits (unpack: 2048 by default)."
+    )
+    var value: Int?
+    @Option(name: .customLong("max-size-mi-b"), help: .hidden) var legacy: Int?
+    var mib: Int? { value ?? legacy }
 }
