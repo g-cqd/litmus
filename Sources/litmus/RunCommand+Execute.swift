@@ -12,8 +12,12 @@ extension Run {
                 "execution requires --trust-project; untrusted PRs need an isolated disposable runner"
             )
         }
-        guard let selection = HarnessSelection(rawValue: harness == "swift-test" ? "swiftTest" : harness) else {
-            throw ValidationError("harness must be automatic or swift-test")
+        let forcesXcodebuild = harness == "xcodebuild"
+        guard
+            let selection = forcesXcodebuild
+                ? .automatic : HarnessSelection(rawValue: harness == "swift-test" ? "swiftTest" : harness)
+        else {
+            throw ValidationError("harness must be automatic, swift-test or xcodebuild")
         }
         var options = RunOptions()
         options.batchSize = batchSize
@@ -43,7 +47,7 @@ extension Run {
         options.storeLimitMiB = storeLimit
         options.resume = resume
         options.reachFrom = reachFrom.map(runArtifactPath)
-        options.simulatorHarness = !noSimulatorHelper
+        options.simulatorHarness = !noSimulatorHelper && !forcesXcodebuild
         guard let mode = SharedProcessMode(rawValue: sharedProcess) else {
             throw ValidationError("--shared-process takes auto, on or off")
         }
@@ -93,6 +97,9 @@ extension Run {
         guard gate == nil || (gate == "new-survivors" && baseline != nil && report != nil) else {
             throw ValidationError("--gate new-survivors needs --report and --baseline")
         }
+        if harness == "xcodebuild", !driver.usesXcode {
+            throw ValidationError("--harness xcodebuild needs an Xcode project or workspace (--project or --workspace)")
+        }
         if !driver.usesXcode
             && !FileManager.default.fileExists(
                 atPath: driver.executionDirectory(workspace: subject.absoluteRoot) + "/Package.swift"
@@ -109,7 +116,8 @@ extension Run {
         options.operators = try subject.operatorSet()
         options.simulators = simulators
         options.reuseSimulators = reuseSimulators
-        options.progress = progress
+        options.progress = progress || verbose
+        options.verbose = verbose
         options.testTargets = testTarget
         options.keepResultBundles = keepResultBundles
         do { options.scope = try await change.scope(root: subject.absoluteRoot, reach: reachFrom) } catch let error

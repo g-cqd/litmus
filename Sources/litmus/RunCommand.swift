@@ -26,7 +26,13 @@ struct Run: AsyncParsableCommand {
     @Option(help: "Mutants tested at once (default: CPUs − 1); Xcode and `swift test` run one.")
     var jobs: Int = max(1, ProcessInfo.processInfo.activeProcessorCount - 1)
 
-    @Option(help: "Host package harness: automatic (direct bundles, parallel) or swift-test (one worker).")
+    @Option(
+        help: ArgumentHelp(
+            "How tests run: automatic, swift-test (host packages, one worker) or xcodebuild (Xcode projects).",
+            discussion:
+                "automatic picks direct bundles for host packages and, for an Xcode project on a simulator, Litmus's simulator helper, falling back to xcodebuild when the helper cannot pass the unmodified suite. xcodebuild forces xcodebuild from the start (as --no-simulator-helper), for apps whose tests need their host app launched."
+        )
+    )
     var harness: String = "automatic"
 
     @Option(help: "SwiftPM build system for host packages: native or swiftbuild (default: the toolchain's).")
@@ -70,6 +76,10 @@ struct Run: AsyncParsableCommand {
     )
 
     var progress: Bool = isatty(STDERR_FILENO) != 0
+
+    /// See ``Trace``.
+    @Flag(name: .long, help: "Log phases, builds, every test run and each note on standard error (implies --progress).")
+    var verbose = false
 
     @Flag(help: "Keep every Xcode result bundle (hundreds of MiB each on an app); only each run's summary otherwise.")
     var keepResultBundles = false

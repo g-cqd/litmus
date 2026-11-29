@@ -74,7 +74,7 @@ public struct XcodeHarness<Executor: ProcessExecutor>: TestHarness {
             result: bundle,
             xctestrun: xctestrun,
             onlyTesting: request.onlySwiftTesting ?? request.onlyModules.map { Array($0) },
-            skipTesting: Array(request.skipModules),
+            skipTesting: Array(request.skipModules) + request.skipSwiftTesting,
             resultStream: stream,
             destination: device?.destination,
             derivedData: derivedData
@@ -152,6 +152,7 @@ public struct XcodeHarness<Executor: ProcessExecutor>: TestHarness {
             var finished = result(outcome, counts, reason)
             finished.moduleCounts = modules
             if outcome != .passed {
+                finished.failingTests = TestEvidence.xcresultFailedSuites(summary.stdout)
                 // xcodebuild runs every bundle: the summary's first failing target, else a bundle with failures.
                 finished.failedModule =
                     TestEvidence.xcresultFailedTargets(summary.stdout).first

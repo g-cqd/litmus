@@ -7,12 +7,19 @@ extension RunSession {
     func executeBuild() async throws -> ProcessOutput {
         var waited = 0
         while true {
+            traceNotes()
+            options.trace("build: started (deadline \(options.buildTimeout) s)")
+            let begun = clock.now
             let output = try await executor.execute(
                 driver.buildCommand(workspace: snapshot.root, artifacts: artifacts),
                 directory: driver.executionDirectory(workspace: snapshot.root),
                 environment: subjectEnvironment(nil),
                 timeout: options.buildTimeout,
                 supervision: buildSupervision
+            )
+            options.trace(
+                "build: exit \(output.exitStatus)\(output.timedOut ? ", timed out" : "") after "
+                    + Trace.tenths(seconds(clock.now - begun)) + " s"
             )
             guard output.exitStatus != 0, !output.timedOut, Self.buildDatabaseLocked(output), waited < 3 else {
                 return output

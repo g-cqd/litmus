@@ -11,13 +11,22 @@ import Testing
     /// Answers each run from a script and marks the active mutant as reached.
     final class ScriptedHarness: TestHarness {
         var capabilities: HarnessCapabilities {
-            HarnessCapabilities(selectsTests: true, selectsModules: true, controlsSwiftTesting: true)
+            HarnessCapabilities(selectsTests: true, selectsModules: true, controlsSwiftTesting: controlsSwiftTesting)
         }
-        var kind: String { "scripted" }
+        let kind: String
+        let controlsSwiftTesting: Bool
         let requests = Mutex<[TestRunRequest]>([])
         let respond: @Sendable (TestRunRequest) -> TestRunResult
 
-        init(_ respond: @escaping @Sendable (TestRunRequest) -> TestRunResult) { self.respond = respond }
+        init(
+            kind: String = "scripted",
+            controlsSwiftTesting: Bool = true,
+            _ respond: @escaping @Sendable (TestRunRequest) -> TestRunResult
+        ) {
+            self.kind = kind
+            self.controlsSwiftTesting = controlsSwiftTesting
+            self.respond = respond
+        }
 
         func run(_ request: TestRunRequest) async throws -> TestRunResult {
             requests.withLock { $0.append(request) }

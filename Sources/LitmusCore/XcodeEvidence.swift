@@ -16,6 +16,7 @@ struct XcodeSummary: Decodable {
     struct Failure: Decodable {
         let failureText: String?
         let targetName: String?
+        let testIdentifierURL: String?
     }
 }
 
@@ -35,9 +36,20 @@ extension TestEvidence {
     /// The test targets the failures of an `xcresulttool get test-results summary` name, in order without repeats:
     /// what `-skip-testing:` takes.
     public static func xcresultFailedTargets(_ bytes: [UInt8]) -> [String] {
+        failures(bytes, \.targetName)
+    }
+
+    /// The failed tests' suites (`Target/Suite`, as `-only-testing` and `-skip-testing` take them) of an
+    /// `xcresulttool get test-results summary`, in order and without repeats.
+    public static func xcresultFailedSuites(_ bytes: [UInt8]) -> [String] {
+        failures(bytes) { $0.testIdentifierURL.flatMap(XcodeResultStream.suite(identifierURL:)) }
+    }
+
+    /// `key` of each failure of a summary, in order, without empty values or repeats.
+    private static func failures(_ bytes: [UInt8], _ key: (XcodeSummary.Failure) -> String?) -> [String] {
         guard let summary = try? ArtifactCodec.decode(XcodeSummary.self, bytes: bytes) else { return [] }
         var seen: Set<String> = []
-        return (summary.testFailures ?? []).compactMap(\.targetName).filter { !$0.isEmpty && seen.insert($0).inserted }
+        return (summary.testFailures ?? []).compactMap(key).filter { !$0.isEmpty && seen.insert($0).inserted }
     }
 
     /// Counts per test bundle from `xcresulttool get test-results tests`: each "Unit test bundle" (or UI test bundle)

@@ -30,6 +30,9 @@ final class RunSession<Executor: ProcessExecutor> {
 
     var timings: [String: Double] = [:]
 
+    /// How many of the artifact's notes `--verbose` has printed.
+    var tracedNotes = 0
+
     var phase: ContinuousClock.Instant
 
     // Set by the workspace and planning stages, never read before them.
@@ -93,6 +96,7 @@ final class RunSession<Executor: ProcessExecutor> {
         self.options = options
         let now = clock.now
         started = now
+        Trace.begin()
         phase = now
         let fm = FileManager.default
         output = canonicalNew(outputDirectory)
@@ -114,7 +118,17 @@ final class RunSession<Executor: ProcessExecutor> {
     }
 
     func account(_ phase: String, since start: ContinuousClock.Instant) {
-        timings[phase, default: 0] += seconds(clock.now - start)
+        let spent = seconds(clock.now - start)
+        timings[phase, default: 0] += spent
+        traceNotes()
+        options.trace("\(phase): \(Trace.tenths(spent)) s (\(Trace.tenths(timings[phase] ?? 0)) s so far)")
+    }
+
+    /// The notes made since the last call, for `--verbose`.
+    func traceNotes() {
+        guard options.verbose, let artifact, artifact.notes.count > tracedNotes else { return }
+        for note in artifact.notes[tracedNotes...] { options.trace("note: \(note)") }
+        tracedNotes = artifact.notes.count
     }
 
     /// The run's cost now; disk measured before the workspace is removed.

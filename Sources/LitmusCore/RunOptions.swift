@@ -48,6 +48,8 @@ public struct RunOptions: Sendable {
     public var testTargets: [String] = []
     /// One line on standard error per decided mutant.
     public var progress = false
+    /// What the run is doing as it does it, on standard error (`--verbose`); see ``Trace``.
+    public var verbose = false
     public var batchSize = 256
     /// Deadline of one build, in seconds.
     public var buildTimeout = 900

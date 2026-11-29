@@ -53,6 +53,12 @@ enum XcodeResultStream {
             let url = (test["identifierURL"] as? [String: Any])?["_value"] as? String,
             url.hasPrefix("test://")
         else { return nil }
+        return suite(identifierURL: url)
+    }
+
+    /// `Target/Suite` of a test identifier URL (`test://com.apple.xcode/<container>/<Target>/<Suite>/<test>?args=…`).
+    static func suite(identifierURL url: String) -> String? {
+        guard url.hasPrefix("test://") else { return nil }
         let path = url.dropFirst("test://".count).split(separator: "?", maxSplits: 1)[0]
         let parts = path.split(separator: "/").map { $0.removingPercentEncoding ?? String($0) }
         // host, container, target, suite, test

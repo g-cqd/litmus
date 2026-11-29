@@ -42,12 +42,21 @@ extension Judge {
         // A run alone decides a timeout: never at background priority.
         request.supervision = options.supervision(background: alone ? false : nil)
         if harness.selectsModules { request.onlyModules = only == nil ? modules : nil }
+        // `xcodebuild` takes the suites to leave out as `-skip-testing:Target/Suite`.
+        if harness.kind == "xcodebuild" { request.skipSwiftTesting = skip }
         if harness.controlsSwiftTesting {
             request.skipSwiftTesting = skip
             request.repetitions = repetitions
             request.parallelizationWidth = options.suiteWidth
         }
+        options.trace(
+            "test \(name): started on \((slot.directory as NSString).lastPathComponent), deadline \(deadline) s"
+                + (request.onlySwiftTesting.map { ", only \($0.joined(separator: ", "))" } ?? "")
+                + (request.onlyModules.map { ", modules \($0.sorted().joined(separator: ", "))" } ?? "")
+                + (skip.isEmpty ? "" : ", skipping \(skip.joined(separator: ", "))")
+        )
         let result = try await harness.run(request)
+        options.trace("test \(name): \(result.traceSummary)")
         return Execution(result: result, reached: ActivationEnvironment.reached(in: coverage))
     }
 

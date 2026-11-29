@@ -11,6 +11,8 @@ extension RunSession {
         var execution: Judge.Execution
         var suiteCPU: Double
         var counts = TestCounts(passed: 0, failed: 0, skipped: 0)
+        /// Tests that failed the unmodified suite once and passed it when run again, left out of every run.
+        var flaky: [String] = []
     }
 
     /// The baseline from the current build (unmutated, or a schema with no mutant active): harness, workers,
@@ -30,7 +32,11 @@ extension RunSession {
         account("tests", since: phase)
         guard run.execution.result.outcome == .passed, let counts = run.execution.result.counts, counts.passed > 0
         else {
-            throw LitmusFailure("unmutated suite did not pass with executed tests: \(run.execution.result.reason)")
+            let failing = run.execution.result.failingTests
+            throw LitmusFailure(
+                "unmutated suite did not pass with executed tests: \(run.execution.result.reason)"
+                    + (failing.isEmpty ? "" : " (\(failing.joined(separator: ", ")))")
+            )
         }
         run.counts = counts
         try shareSimulatorWorkers(&run)
@@ -38,7 +44,7 @@ extension RunSession {
         // The Swift Testing test functions, from the baseline's event streams (for `perTestReach`).
         let testFunctions =
             options.perTestReach ? Runner.testFunctions(in: run.execution.result.evidence, logs: output) : []
-        let flaky = try await removeFlakyTests(&run, singlePassReach: singlePassReach)
+        let flaky = try await run.flaky + removeFlakyTests(&run, singlePassReach: singlePassReach)
         let limits = deadlines(for: run)
         recordPolicy(run, limits, flaky: flaky)
         let judge = try assembleJudge(run, limits, flaky: flaky)
@@ -141,6 +147,7 @@ extension RunSession {
         let fellBackFrom = try await fallBackToXcodebuild(&run)
         try await dropStalledFleet(&run)
         try await retryCrashedBaseline(&run)
+        try await retryFailedBaseline(&run, singlePassReach: singlePassReach)
         if options.skipFailingTargets, run.harness.selectsModules {
             try await quarantineFailingTargets(&run, helper: fellBackFrom, singlePassReach: singlePassReach)
         }
@@ -153,6 +160,8 @@ extension RunSession {
         guard run.execution.result.outcome != .passed || (run.execution.result.counts?.passed ?? 0) == 0,
             let direct = run.harness as? SimulatorDirectHarness<Executor>, direct.hasAppHostedTargets
         else { return nil }
+        // The helper's "pool skipped" note no longer holds: xcodebuild uses the pool.
+        artifact.notes.removeAll { $0.hasPrefix("--simulators \(options.simulators) pool skipped") }
         artifact.notes.append(
             "simulator helper could not pass the app-hosted baseline (\(run.execution.result.reason)); falling back to xcodebuild"
         )
@@ -276,6 +285,30 @@ extension RunSession {
             "the unmodified suite's test host crashed\(failing); run once more: "
                 + (run.execution.result.outcome == .passed ? "it passed" : run.execution.result.reason)
         )
+    }
+
+    /// An unmodified suite with failing tests is run once more when the harness can leave tests out: tests that pass
+    /// the second time are flaky (a shared machine's network or timing, not the code), and are left out of every run so
+    /// they can neither kill nor save a mutant. Tests that fail again end the run as before.
+    func retryFailedBaseline(_ run: inout BaselineRun, singlePassReach: Bool) async throws {
+        let first = run.execution.result
+        guard first.outcome == .failed, !first.failingTests.isEmpty,
+            run.harness.kind == "xcodebuild" || run.harness.controlsSwiftTesting
+        else { return }
+        try await rerunBaseline(&run, name: "baseline-failure-retry")
+        let failing = first.failingTests.joined(separator: ", ")
+        guard run.execution.result.outcome == .passed else {
+            artifact.notes.append(
+                "the unmodified suite failed in \(failing); run once more: \(run.execution.result.reason)"
+            )
+            return
+        }
+        artifact.notes.append(
+            "\(first.failingTests.count) suite(s) failed the unmodified run, then passed when run again; left out of "
+                + "every run as flaky: \(failing)"
+        )
+        run.flaky = first.failingTests
+        try await rebaseline(&run, without: first.failingTests, singlePassReach: singlePassReach)
     }
 
     /// The unmodified suite once more on `run`'s judge, which becomes its execution and suite cost.
