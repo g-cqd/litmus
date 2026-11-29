@@ -47,9 +47,11 @@ jobs:
           git -C "$RUNNER_TEMP/analyzerkit" fetch -q --depth 1 https://github.com/g-cqd/analyzerkit.git "$revision"
           git -C "$RUNNER_TEMP/analyzerkit" checkout -q FETCH_HEAD
           ANALYZERKIT="$RUNNER_TEMP/analyzerkit" python3 proofs/trace.py
-      - name: No axiom or sorry
+      # `--wfail` already fails on a `sorry` (Lean warns on each), and Litmus/Audit.lean pins the axioms of the headline
+      # theorems (`sorryAx` among them): this step refuses an `axiom` declaration anywhere.
+      - name: No axiom declaration
         run: |
-          if grep -rnE '\b(sorry|admit|axiom)\b' proofs/Litmus; then
+          if grep -rnE '^[[:space:]]*(private[[:space:]]+)?axiom[[:space:]]' proofs/Litmus proofs/*.lean; then
             echo "::error::the proofs must not assume what they prove"
             exit 1
           fi
