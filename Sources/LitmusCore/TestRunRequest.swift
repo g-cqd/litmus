@@ -3,7 +3,7 @@ internal import Foundation
 /// One test-suite execution against the current build.
 public struct TestRunRequest: Sendable {
     /// File prefix for this run's evidence in the run's `logs` directory.
-    public let name: String
+    public var name: String
     /// The mutant to activate, or empty for an inactive control.
     public let activeID: String
     /// A fresh directory for activation markers.

@@ -51,6 +51,9 @@ public struct XcodeHarness<Executor: ProcessExecutor>: TestHarness {
 
     public func run(_ request: TestRunRequest) async throws -> TestRunResult {
         guard let fleet, fleet.count > 1 else { return try await run(request, on: nil) }
+        if let shards = try shards(for: request, workers: fleet.count) {
+            return try await runSharded(request, shards: shards, fleet: fleet)
+        }
         return try await fleet.withDevice { device in
             let result = try await self.run(request, on: device)
             return (result, result.outcome == .crashed || result.outcome == .timedOut)
@@ -58,7 +61,7 @@ public struct XcodeHarness<Executor: ProcessExecutor>: TestHarness {
     }
 
     /// One run, on the driver's destination or on a worker's own simulator and DerivedData.
-    private func run(_ request: TestRunRequest, on device: PoolDevice?) async throws -> TestRunResult {
+    func run(_ request: TestRunRequest, on device: PoolDevice?) async throws -> TestRunResult {
         let start = ContinuousClock.now
         func elapsedNanoseconds() -> Int64 { nanoseconds(since: start) }
         let bundle = "\(logs)/\(request.name).xcresult"
