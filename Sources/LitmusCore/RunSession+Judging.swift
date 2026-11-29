@@ -80,13 +80,15 @@ extension RunSession {
         let ids = Set(covered.map(\.id))
         var reach: [String: [String]] = artifact.perTestReach ?? [:]
         var durations: [String: Int64] = artifact.testNanoseconds ?? [:]
-        if judge.harness.controlsSwiftTesting, !control.result.perTestCounts.isEmpty {
-            // Single-pass per-test reach from the serial control run's interleaved FIFO event stream: 1 run instead
+        if judge.harness.recordsPerTestReach, !control.result.perTestCounts.isEmpty {
+            // Single-pass per-test reach from the control run (an interleaved FIFO event stream, or the Xcode probe's trace): 1 run instead
             // of O(T) runs, excluding sites reached outside any test boundary (`static let` / launch).
             perTestCounts.merge(control.result.perTestCounts) { _, new in new }
             for (test, nanos) in control.result.testDurations {
                 durations[test] = max(durations[test] ?? 0, nanos)
             }
+            // Proof: a mutant reached where no test was current gets no units (`U m = none` in Narrowing.lean): its
+            // units could miss a test that relies on what the launch or another thread computed.
             let outside = control.result.outsideTests
             for id in ids where !outside.contains(id) {
                 if let tests = control.result.perTestReach[id], !tests.isEmpty {
@@ -125,9 +127,32 @@ extension RunSession {
         artifact.testNanoseconds = durations
         artifact.testCounts = perTestCounts
         for site in covered {
-            if let tests = reach[site.id], !tests.isEmpty {
-                judge.reach[site.id] = Set(tests)
+            guard var tests = reach[site.id].map(Set.init), !tests.isEmpty else { continue }
+            // An Xcode test unit (`Target/Suite`) of a target the mutant does not run (`--test-target`,
+            // `--unsafe-package-tests`) is not selected; with none left, the mutant runs its covering modules.
+            if judge.harness.kind == "xcodebuild", let modules = judge.covering[site.id] {
+                tests = tests.filter { unit in
+                    unit.split(separator: "/").first.map { modules.contains(String($0)) } ?? false
+                }
             }
+            if !tests.isEmpty { judge.reach[site.id] = tests }
+        }
+        if judge.harness.recordsPerTestReach, !control.result.perTestCounts.isEmpty {
+            // The counts select the tests (`Judge.selected`): merged before the selections are controlled.
+            judge.testCounts.merge(perTestCounts) { _, new in new }
+            try await verifySelections(covered, judge: &judge, name: name, workers: current.workerCount)
+        }
+    }
+
+    /// A single pass sees the reaching tests run together, not alone: their runs are controlled before a kill among
+    /// them is trusted (``Judge/controlSelections(_:name:workers:)``).
+    func verifySelections(_ covered: [Mutation], judge: inout Judge, name: String, workers: Int) async throws {
+        let dropped = try await judge.controlSelections(covered, name: name, workers: workers)
+        if dropped > 0 {
+            artifact.notes.append(
+                "\(dropped) mutant(s) of \(name) run their covering modules: their reaching tests did not pass together "
+                    + "without the mutant"
+            )
         }
     }
 
@@ -191,6 +216,11 @@ extension RunSession {
     }
 
     /// Records `decision`, or holds it back when it is a narrowed survivor that `--recheck-survivors` reruns.
+    ///
+    /// Proof (proofs/Litmus/Narrowing.lean): the recheck is the right disjunct of `Narrowing.killedNarrowed`, the
+    /// covering run of a narrowed survivor, on which `Narrowing.no_lost_kill` rests. Without it
+    /// (`--no-recheck-survivors`) a narrowed survivor is final, and its verdict is the full one only under isolation
+    /// (`Narrowing.narrowed_exact`, hypothesis `Narrowing.Isolated`).
     func keep(_ decision: Judge.Decision, judge: Judge, narrowed: inout [Judge.Decision]) throws {
         if options.recheckSurvivors, decision.verdict == .survived, judge.selected(decision.site) != nil {
             narrowed.append(decision)

@@ -69,6 +69,8 @@ final class RunSession<Executor: ProcessExecutor> {
 
     /// The simulator the destination names, when the run is on one.
     var resolvedDevice: SimulatorDevice?
+    /// Litmus's Xcode test probe for per-test reach under `xcodebuild`, once built (``XcodeTestProbe``).
+    var testProbe: String?
 
     /// Simulators made for this run (`--simulators`), being made while the first schema builds.
     var poolTask: Task<SimulatorPool<Executor>, any Error>?

@@ -182,7 +182,7 @@ public struct MutationRunner<Executor: ProcessExecutor>: Sendable {
         }
         let status = try await git(["status", "--porcelain=v1", "--"] + paths)
         guard status.exitStatus == 0, !status.truncated, status.stdout.isEmpty else {
-            let changed = String(decoding: status.stdout.prefix(400), as: UTF8.self)
+            let changed = utf8Prefix(status.stdout, 400)
             throw LitmusFailure(
                 "--workspace in-place needs the files to mutate unmodified (commit or stash first): \(changed)"
             )

@@ -1,0 +1,55 @@
+name: Proofs
+
+on:
+  push:
+    branches: [main]
+    paths: ["proofs/**", "Sources/**", "Tests/Fixtures/proofs/**", "docs/proofs.md", "Package.resolved", ".github/workflows/proofs.yml"]
+  pull_request:
+    paths: ["proofs/**", "Sources/**", "Tests/Fixtures/proofs/**", "docs/proofs.md", "Package.resolved", ".github/workflows/proofs.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: proofs-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    name: Lean proofs
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # Builds proofs/ with the toolchain its lean-toolchain pins; the build fails on an error or a `sorry`.
+      - uses: leanprover/lean-action@ba3fdfe5c4476c925da13bf11a005ddb47e47aee # v1.7.1
+        with:
+          lake-package-directory: proofs
+          build-args: "--wfail"
+      # The kernel replays every declaration from the compiled files, apart from the elaborator that produced them.
+      - name: Replay with leanchecker
+        working-directory: proofs
+        run: lake env leanchecker Litmus
+      # The Swift closure is checked against these vectors (ProofVectorTests): they must be what the proved closure
+      # computes now.
+      - name: Differential vectors are current
+        working-directory: proofs
+        run: |
+          lake exe vectors > "$RUNNER_TEMP/closure-vectors.jsonl"
+          diff -q "$RUNNER_TEMP/closure-vectors.jsonl" ../Tests/Fixtures/proofs/closure-vectors.jsonl
+      - name: Proofs and code cite each other
+        run: |
+          revision=$(python3 -c 'import json; print(next(p["state"]["revision"] for p in json.load(open("Package.resolved"))["pins"] if p["identity"] == "analyzerkit"))')
+          git init -q "$RUNNER_TEMP/analyzerkit"
+          git -C "$RUNNER_TEMP/analyzerkit" fetch -q --depth 1 https://github.com/g-cqd/analyzerkit.git "$revision"
+          git -C "$RUNNER_TEMP/analyzerkit" checkout -q FETCH_HEAD
+          ANALYZERKIT="$RUNNER_TEMP/analyzerkit" python3 proofs/trace.py
+      - name: No axiom or sorry
+        run: |
+          if grep -rnE '\b(sorry|admit|axiom)\b' proofs/Litmus; then
+            echo "::error::the proofs must not assume what they prove"
+            exit 1
+          fi

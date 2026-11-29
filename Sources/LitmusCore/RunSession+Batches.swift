@@ -189,7 +189,7 @@ extension RunSession {
     ) async throws -> Judge.Execution? {
         phase = clock.now
         let singlePassReach =
-            options.perTestReach && known.judge.harness.selectsTests && known.judge.harness.controlsSwiftTesting
+            options.perTestReach && known.judge.harness.selectsTests && known.judge.harness.recordsPerTestReach
         let first = try await known.judge.execute(
             name: "\(name)-control",
             activeID: "",

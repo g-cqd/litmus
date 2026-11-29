@@ -14,6 +14,7 @@ extension RunSession {
 
     /// Flaky tests: the unmutated suite, repeated; a test failing in any repetition would make a kill that is not the
     /// mutant's (the fcheck pilot's timing test), so it is left out of every later run.
+    /// Proof: part of hypothesis `Narrowing.Inert` (proofs/Litmus/Narrowing.lean), which assumes deterministic tests.
     func removeFlakyTests(_ run: inout BaselineRun, singlePassReach: Bool) async throws -> [String] {
         if run.harness.controlsSwiftTesting, let nightly, let known = nightly.policy?.flakyTests {
             // The nightly's flaky tests, its probe not repeated (t49): a test that became flaky since is caught only
@@ -168,7 +169,19 @@ extension RunSession {
                 "test targets selected per mutant from the manifests for \(judge.covering.count) of "
                     + "\(toRun.count) mutants; the others run every test module"
             )
-            if options.packageTestsOnly { artifact.notes.append(unsafePackageTestsNote()) }
+            if options.packageTestsOnly {
+                artifact.notes.append(unsafePackageTestsNote())
+            } else if let layout = ProjectLayout.discover(paths: [snapshot.root]) {
+                let reasons = ProjectClassification.load(layout).incompleteCoverage(
+                    Set(toRun.map { SourcePath.canonical(snapshot.root + "/" + $0.path) })
+                )
+                if !reasons.isEmpty {
+                    artifact.notes.append(
+                        "test targets are not narrowed where the project does not tell every one that can run the code: "
+                            + reasons.joined(separator: "; ")
+                    )
+                }
+            }
         }
         if !quarantined.isEmpty {
             // Covering targets over every module, quarantined ones included, then without them: an empty set means

@@ -90,4 +90,78 @@ import Testing
         let reruns = harness.requests.withLock { $0.filter { $0.name.contains("-rerun-2") } }
         #expect(reruns.map(\.skipSwiftTesting) == [["LibTests/Flaky"], ["LibTests/Flaky"]])
     }
+
+    /// The judge with per-test reach: the mutant's reaching tests are a package suite and an app-hosted suite.
+    func reaching(_ harness: ReachTests.ScriptedHarness) throws -> Judge {
+        var judge = try judge(harness)
+        judge.reach = [ReachTests().site.id: ["Lib/ParserTests", "App/LoginTests"]]
+        judge.testCounts = [
+            "Lib/ParserTests": TestCounts(passed: 3, failed: 0, skipped: 0),
+            "App/LoginTests": TestCounts(passed: 4, failed: 0, skipped: 0),
+        ]
+        return judge
+    }
+
+    @Test func `reaching tests are staged like modules: a kill by the package suite never starts the app`()
+        async throws
+    {
+        let harness = ReachTests.ScriptedHarness(kind: "xcodebuild", controlsSwiftTesting: false) { request in
+            request.onlySwiftTesting == ["Lib/ParserTests"]
+                ? ReachTests.result(.failed, failing: ["Lib/ParserTests"]) : ReachTests.result(.passed, passed: 4)
+        }
+        _ = try await reaching(harness).first(ReachTests().site)
+        #expect(harness.requests.withLock { $0.map(\.onlySwiftTesting) } == [["Lib/ParserTests"]])
+        #expect(harness.requests.withLock { $0.map(\.onlyModules) } == [nil])
+    }
+
+    @Test func `reaching tests the package suite lets pass run the app-hosted suite, and the two add up`()
+        async throws
+    {
+        let harness = ReachTests.ScriptedHarness(kind: "xcodebuild", controlsSwiftTesting: false) { request in
+            ReachTests.result(.passed, passed: request.onlySwiftTesting == ["Lib/ParserTests"] ? 3 : 4)
+        }
+        let step = try await reaching(harness).first(ReachTests().site)
+        guard case .done(let decision) = step else { Issue.record("expected a decision"); return }
+        #expect(decision.verdict == .survived)
+        #expect(decision.tests == TestCounts(passed: 7, failed: 0, skipped: 0))
+        #expect(
+            harness.requests.withLock { $0.map(\.onlySwiftTesting) } == [["Lib/ParserTests"], ["App/LoginTests"]]
+        )
+    }
+
+    @Test func `a run of reaching tests that fails without the mutant is not trusted: the mutant runs its modules`()
+        async throws
+    {
+        let other = Mutation(
+            id: "fedcba9876543210",
+            path: "Other.swift",
+            line: 1,
+            column: 1,
+            operatorID: .replaceRelational,
+            start: 0,
+            end: 1,
+            original: "<",
+            replacement: ">",
+            sourceFingerprint: ""
+        )
+        let harness = ReachTests.ScriptedHarness(kind: "xcodebuild", controlsSwiftTesting: false) { request in
+            // Alone, App/LoginTests fails without any mutant: it relied on another suite's state.
+            request.onlySwiftTesting == ["App/LoginTests"]
+                ? ReachTests.result(.failed, failing: ["App/LoginTests"]) : ReachTests.result(.passed, passed: 3)
+        }
+        var judge = try reaching(harness)
+        judge.reach[other.id] = ["Lib/ParserTests"]
+        judge.covering[other.id] = ["Lib"]
+        let dropped = try await judge.controlSelections([ReachTests().site, other], name: "schema-1", workers: 1)
+        #expect(dropped == 1)
+        #expect(judge.reach[ReachTests().site.id] == nil)
+        #expect(judge.reach[other.id] == ["Lib/ParserTests"])
+        // One control per distinct run, as the narrowed runs make them: the package suite, then the app-hosted one.
+        #expect(
+            harness.requests.withLock {
+                $0.map(\.onlySwiftTesting).sorted { ($0 ?? []).joined() < ($1 ?? []).joined() }
+            }
+                == [["App/LoginTests"], ["Lib/ParserTests"]]
+        )
+    }
 }

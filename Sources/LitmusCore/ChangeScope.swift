@@ -82,7 +82,7 @@ public struct ChangeScope: Sendable {
             timeout: 120
         )
         guard output.exitStatus == 0, !output.timedOut, !output.truncated else {
-            let message = String(decoding: output.stderr.prefix(400), as: UTF8.self)
+            let message = utf8Prefix(output.stderr, 400)
             throw LitmusFailure(
                 "git diff --merge-base \(base) failed (exit \(output.exitStatus)\(output.truncated ? ", truncated" : "")): "
                     + message.trimmingCharacters(in: .whitespacesAndNewlines)

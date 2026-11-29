@@ -54,6 +54,9 @@ enum PersistentWorkspace {
                 throw LitmusFailure("persistent workspace: cannot copy \(entry.path): \(error)")
             }
             // SAFETY: the two paths are bridged to C strings that live for the duration of the call.
+            // A cache: every run inventories and verifies the tree and rebuilds it when it does not match, so a rename
+            // a crash loses is found then.
+            // @fc:accept replace-not-durable -- a verified cache, not a record (see above)
             guard unsafe rename(temporary, target) == 0 else {
                 throw LitmusFailure("persistent workspace: cannot replace \(entry.path) (errno \(errno))")
             }

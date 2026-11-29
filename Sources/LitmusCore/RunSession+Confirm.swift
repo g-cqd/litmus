@@ -17,24 +17,12 @@ extension RunSession {
         let uniqueTestSets = Array(Set(targeted.compactMap(Judge.confirmingTests))).sorted {
             $0.joined(separator: "\0") < $1.joined(separator: "\0")
         }
-        var verifiedControls: Set<[String]> = []
-        try await forEachConcurrently(
-            Array(uniqueTestSets.enumerated()),
-            limit: workers,
-            { pair -> Bool in
-                if let budgetEnd, ContinuousClock.now >= budgetEnd { return false }
-                let control = try await deciding.execute(
-                    name: "\(name)-confirm-control-\(pair.offset)",
-                    activeID: "",
-                    deadline: deciding.parallelDeadline,
-                    only: pair.element
-                )
-                return control.result.outcome == .passed
-            }
-        ) { index, passed in
-            if passed { verifiedControls.insert(uniqueTestSets[index]) }
-        }
-        let controls = verifiedControls
+        let controls = try await deciding.passingControls(
+            uniqueTestSets,
+            name: "\(name)-confirm-control",
+            workers: workers,
+            until: budgetEnd
+        )
         try await forEachConcurrently(
             targeted,
             limit: workers,

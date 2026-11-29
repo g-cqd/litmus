@@ -1,0 +1,9 @@
+name = "LitmusProofs"
+defaultTargets = ["Litmus", "vectors"]
+
+[[lean_lib]]
+name = "Litmus"
+
+[[lean_exe]]
+name = "vectors"
+root = "Vectors"

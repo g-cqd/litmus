@@ -63,13 +63,15 @@ enum XcodeResultStream {
         return suite(identifierURL: url)
     }
 
-    /// `Target/Suite` of a test identifier URL (`test://com.apple.xcode/<container>/<Target>/<Suite>/<test>?args=…`).
+    /// `Target/Suite` of a test identifier URL (`test://com.apple.xcode/<container>/<Target>/<Suite>/<test>?args=…`), or
+    /// `Target/test()` for a top-level test (`…/<Target>/<test>`): the unit `-only-testing` and `-skip-testing` take, and
+    /// that per-test reach is recorded in (``XcodeTestProbe/unit(_:targets:)``).
     static func suite(identifierURL url: String) -> String? {
         guard url.hasPrefix("test://") else { return nil }
         let path = url.dropFirst("test://".count).split(separator: "?", maxSplits: 1)[0]
         let parts = path.split(separator: "/").map { $0.removingPercentEncoding ?? String($0) }
-        // host, container, target, suite, test
-        guard parts.count >= 5 else { return nil }
+        // host, container, target, then the suite and test, or a top-level test
+        guard parts.count >= 4, !parts[2].isEmpty, !parts[3].isEmpty else { return nil }
         return parts[2] + "/" + parts[3]
     }
 

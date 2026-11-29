@@ -47,7 +47,7 @@ extension RunSession {
     }
 
     static func buildDatabaseLocked(_ output: ProcessOutput) -> Bool {
-        let text = String(decoding: output.stdout.suffix(65_536) + output.stderr.suffix(65_536), as: UTF8.self)
+        let text = utf8Suffix(output.stdout, 65_536) + utf8Suffix(output.stderr, 65_536)
         return text.contains("build database") && text.contains("database is locked")
     }
 }

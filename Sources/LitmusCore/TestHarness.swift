@@ -11,17 +11,24 @@ public struct HarnessCapabilities: Sendable, Equatable {
     /// Whether it runs Swift Testing itself and so can repeat the suite, skip tests and cap its width; `xcodebuild`
     /// cannot.
     public var controlsSwiftTesting: Bool
+    /// Whether a control run with ``TestRunRequest/collectPerTestReach`` reports which tests reached which mutants
+    /// (``TestRunResult/perTestReach``, with ``TestRunResult/perTestCounts`` for the tests it names). A harness that
+    /// controls Swift Testing does, from its event stream; `xcodebuild` does with Litmus's test probe
+    /// (``XcodeTestProbe``).
+    public var recordsPerTestReach: Bool
 
     public init(
         maximumWorkers: Int = 1,
         selectsTests: Bool = false,
         selectsModules: Bool = false,
-        controlsSwiftTesting: Bool = false
+        controlsSwiftTesting: Bool = false,
+        recordsPerTestReach: Bool? = nil
     ) {
         self.maximumWorkers = max(1, maximumWorkers)
         self.selectsTests = selectsTests
         self.selectsModules = selectsModules
         self.controlsSwiftTesting = controlsSwiftTesting
+        self.recordsPerTestReach = recordsPerTestReach ?? controlsSwiftTesting
     }
 }
 
@@ -38,5 +45,6 @@ extension TestHarness {
     public var maximumWorkers: Int { capabilities.maximumWorkers }
     public var selectsTests: Bool { capabilities.selectsTests }
     public var selectsModules: Bool { capabilities.selectsModules }
+    public var recordsPerTestReach: Bool { capabilities.recordsPerTestReach }
     public var controlsSwiftTesting: Bool { capabilities.controlsSwiftTesting }
 }

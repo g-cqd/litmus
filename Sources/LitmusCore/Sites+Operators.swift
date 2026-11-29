@@ -107,6 +107,7 @@ extension Sites {
         let start = op.operator.positionAfterSkippingLeadingTrivia.utf8Offset - base
         let end = op.operator.endPositionBeforeTrailingTrivia.utf8Offset - base
         guard start >= 0, end <= text.count, start < end else { return node.trimmedDescription }
+        // @fc:accept cut-then-decode -- start and end are SwiftSyntax token offsets, which start characters
         return String(decoding: text[..<start] + Array(replacement.utf8) + text[end...], as: UTF8.self)
     }
 

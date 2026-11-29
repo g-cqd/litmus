@@ -19,6 +19,7 @@ extension SimulatorPool {
     ) async throws -> SimulatorPool? {
         guard count >= 1, let deviceType = template.deviceType else { return nil }
         try FileManager.default.createDirectory(atPath: registry, withIntermediateDirectories: true)
+        // @fc:accept cut-then-decode -- a hex digest: ASCII, so every cut is between characters
         let key = String(Digest.sha256(Array((deviceType + "\u{0}" + template.runtime).utf8)).prefix(12))
         let entry = registry + "/" + reusablePrefix + key
         try FileManager.default.createDirectory(atPath: entry, withIntermediateDirectories: true)

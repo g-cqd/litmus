@@ -24,6 +24,7 @@ public enum ActivationEnvironment {
     /// The token of a run over the subject at `root`: the first 8 hex digits of the SHA-256 of its canonical path.
     /// Stable across runs of one subject, so a persistent build directory still compiles schemas incrementally.
     public static func token(for root: String) -> String {
+        // @fc:accept cut-then-decode -- a hex digest: ASCII, so every cut is between characters
         String(Digest.sha256(Array(SourcePath.canonical(root).utf8)).prefix(8))
     }
 

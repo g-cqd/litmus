@@ -32,21 +32,25 @@ extension Judge {
     /// covering test targets mix hostless bundles with app-hosted ones (`hostedModules`), the hostless ones run first:
     /// they start in a second where an app host takes many, and most kills come from them. Only a mutant they let pass
     /// runs the app-hosted bundles, and the two runs add up to the one a single run would have made. The rerun is
-    /// staged the same way, so it does not run app-hosted tests the first run never reached.
+    /// staged the same way, so it does not run app-hosted tests the first run never reached. Reaching tests selected
+    /// per mutant are staged alike, by the target each Xcode test unit (`Target/Suite`) names.
     func stagedRun(_ site: Mutation, _ suffix: String, deadline: Int, ledger: inout Ledger) async throws -> Execution {
-        guard let modules = covering[site.id], selected(site) == nil else {
-            return try await run(site, suffix, active: true, deadline: deadline, ledger: &ledger)
+        typealias Stage = (modules: Set<String>?, only: [String]?)
+        var stages: (quick: Stage, rest: Stage)?
+        if let selection = selectionStages(site) {
+            if selection.count == 2 { stages = ((nil, selection[0]), (nil, selection[1])) }
+        } else if let modules = covering[site.id] {
+            let hosted = modules.intersection(hostedModules), hostless = modules.subtracting(hostedModules)
+            if !hosted.isEmpty, !hostless.isEmpty { stages = ((hostless, nil), (hosted, nil)) }
         }
-        let hosted = modules.intersection(hostedModules), hostless = modules.subtracting(hostedModules)
-        guard !hosted.isEmpty, !hostless.isEmpty else {
-            return try await run(site, suffix, active: true, deadline: deadline, ledger: &ledger)
-        }
+        guard let stages else { return try await run(site, suffix, active: true, deadline: deadline, ledger: &ledger) }
         let quick = try await run(
             site,
             suffix,
             active: true,
             deadline: deadline,
-            modules: hostless,
+            only: stages.quick.only,
+            modules: stages.quick.modules,
             ledger: &ledger
         )
         guard quick.result.outcome == .passed, let quickCounts = quick.result.counts else { return quick }
@@ -56,7 +60,8 @@ extension Judge {
             stage: "-hosted",
             active: true,
             deadline: deadline,
-            modules: hosted,
+            only: stages.rest.only,
+            modules: stages.rest.modules,
             ledger: &ledger
         )
         let counts = rest.result.counts.map {
@@ -76,6 +81,20 @@ extension Judge {
         merged.failingTests = rest.result.failingTests
         merged.failedModule = rest.result.failedModule
         return Execution(result: merged, reached: quick.reached.union(rest.reached))
+    }
+
+    /// Proof: the stages of `Narrowing.runFails` for `u` in `Narrowing.killedNarrowed`, which `controlSelections`
+    /// controls as `Narrowing.narrowed_kill_genuine` requires; the same function splits them for the runs and for the
+    /// controls, so what is controlled is what is run.
+    ///
+    /// The runs of `site`'s reaching tests, as ``stagedRun(_:_:deadline:ledger:)`` makes them: the hostless units, then
+    /// the app-hosted ones, when it has both; else one run of them all. Nil without per-test reach. Each run's tests
+    /// are what a control without the mutant must pass before a kill among them is trusted (`verifySelections`).
+    func selectionStages(_ site: Mutation) -> [[String]]? {
+        guard let tests = selected(site) else { return nil }
+        let hosted = tests.filter { $0.split(separator: "/").first.map { hostedModules.contains(String($0)) } ?? false }
+        let hostless = tests.filter { !hosted.contains($0) }
+        return hosted.isEmpty || hostless.isEmpty ? [tests] : [hostless, hosted]
     }
 
     /// Whether `pending` can be confirmed by running only its failing tests (`-confirm` + a control for those tests)
@@ -148,6 +167,8 @@ extension Judge {
             return ledger.decision(.killed, "two failing active runs around a passing inactive control")
         }
         if pending.outcome == .failed, pending.activated, let tests = reach[site.id], !pending.failingTests.isEmpty {
+            // Proof: `Narrowing.narrowed_kill_genuine` needs the run to pass without the mutant; single-pass
+            // reach is kept only for mutants whose runs passed a control (`Judge.controlSelections`).
             // Per-test reach decides without reruns (t37): each reaching test passed alone with no mutant active and
             // reached this one; a failing test among them is a kill. None among them: not the mutant's doing, and the
             // whole suite, alone, decides below.

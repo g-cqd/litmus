@@ -35,6 +35,24 @@ func subjectEnvironment(_ request: TestRunRequest?) -> [String: String] {
     return environment
 }
 
+/// The text of at most `count` leading bytes of `bytes`, cut before the character the limit falls in, never inside it.
+func utf8Prefix(_ bytes: some Collection<UInt8>, _ count: Int) -> String {
+    let all = Array(bytes)
+    var end = min(max(0, count), all.count)
+    while end > 0, end < all.count, all[end] & 0xC0 == 0x80 { end -= 1 }
+    // @fc:accept cut-then-decode -- the cut is moved back to the start of a character above
+    return String(decoding: all[..<end], as: UTF8.self)
+}
+
+/// The text of at most `count` trailing bytes of `bytes`, cut after the character the limit falls in, never inside it.
+func utf8Suffix(_ bytes: some Collection<UInt8>, _ count: Int) -> String {
+    let all = Array(bytes)
+    var start = max(0, all.count - max(0, count))
+    while start < all.count, all[start] & 0xC0 == 0x80 { start += 1 }
+    // @fc:accept cut-then-decode -- the cut is moved forward to the start of a character above
+    return String(decoding: all[start...], as: UTF8.self)
+}
+
 func writeLog(_ result: ProcessOutput, path: String) throws {
     let header = "exit=\(result.exitStatus) timeout=\(result.timedOut) truncated=\(result.truncated)\n--- stdout ---\n"
     let bytes = Array(header.utf8) + result.stdout + Array("\n--- stderr ---\n".utf8) + result.stderr

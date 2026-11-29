@@ -77,4 +77,63 @@ import Testing
         #expect(!off.contains("testTargets"))
         #expect(try ArtifactCodec.json(inputs(true)) != ArtifactCodec.json(inputs(nil)))
     }
+
+    @Test func `without the unsafe option, a coverage the project cannot complete narrows nothing`() throws {
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent(
+            "litmus-incomplete-\(UUID().uuidString)"
+        )
+        .resolvingSymlinksInPath().path
+        defer { try? FileManager.default.removeItem(atPath: root) }
+        let files = [
+            "Kit/Package.swift": """
+            // swift-tools-version: 6.0
+            import PackageDescription
+            let package = Package(name: "Kit", targets: [.target(name: "Kit"), .testTarget(name: "KitTests", dependencies: ["Kit"])])
+            """,
+            "Kit/Sources/Kit/Kit.swift": "public func kit() -> Int { 1 }\n",
+            "Kit/Tests/KitTests/KitTests.swift": "import Kit\n",
+            // Its targets are computed: it may hold tests that use Kit.
+            "Tool/Package.swift": """
+            // swift-tools-version: 6.0
+            import PackageDescription
+            let names = ["A"]
+            let package = Package(name: "Tool", dependencies: [.package(path: "../Kit")], targets: names.map { .target(name: $0) })
+            """,
+            "Tool/Sources/A/A.swift": "let a = 1\n",
+        ]
+        for (path, content) in files {
+            let url = URL(fileURLWithPath: root + "/" + path)
+            try FileManager.default.createDirectory(
+                at: url.deletingLastPathComponent(),
+                withIntermediateDirectories: true
+            )
+            try Data(content.utf8).write(to: url)
+        }
+        let layout = try #require(ProjectLayout.discover(paths: [root]))
+        let classification = ProjectClassification.load(layout)
+        let kit = root + "/Kit/Sources/Kit/Kit.swift"
+        #expect(classification.coveringTestTargets(kit, packageOnly: false).targets.isEmpty)
+        #expect(classification.coveringTestTargets(kit, packageOnly: true).targets.map(\.name) == ["KitTests"])
+        #expect(classification.incompleteCoverage([kit]).contains { $0.contains("Tool/Package.swift") })
+        let covering = MutationRunner<BoundedExecutor>.coveringModules(
+            [
+                Mutation(
+                    id: "k",
+                    path: "Kit/Sources/Kit/Kit.swift",
+                    line: 1,
+                    column: 1,
+                    operatorID: .replaceRelational,
+                    start: 0,
+                    end: 1,
+                    original: "1",
+                    replacement: "0",
+                    sourceFingerprint: ""
+                )
+            ],
+            root: root,
+            modules: ["KitTests"]
+        )
+        // Left out of the selection: the mutant runs every module.
+        #expect(covering["k"] == nil)
+    }
 }

@@ -12,7 +12,7 @@ public struct TestRunResult: Sendable {
     public let counts: TestCounts?
     public let nanoseconds: Int64
     /// Evidence files, relative to the run directory.
-    public let evidence: [String]
+    public var evidence: [String]
     public let reason: String
     /// Swift Testing tests with a failing issue, identifiers without their source location; empty when unknown.
     public var failingTests: [String] = []

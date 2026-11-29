@@ -1,6 +1,31 @@
 internal import Foundation
 internal import IndexStoreSupport
 
+/// The iOS Simulator platform, SDK and compiler of the selected Xcode, as helpers built for the simulator need them.
+struct SimulatorToolchain: Sendable {
+    let platform: String
+    let sdk: String
+    /// `swiftc --version`: part of a helper's cache key.
+    let compiler: String
+    var frameworks: String { platform + "/Developer/Library/Frameworks" }
+    var libraries: String { platform + "/Developer/usr/lib" }
+
+    static func resolve(executor: some ProcessExecutor, directory: String) async throws -> SimulatorToolchain {
+        func query(_ arguments: [String]) async throws -> String {
+            try await HelperCache.xcrun(
+                ["--sdk", "iphonesimulator"] + arguments,
+                executor: executor,
+                directory: directory
+            )
+        }
+        return SimulatorToolchain(
+            platform: try await query(["--show-sdk-platform-path"]),
+            sdk: try await query(["--show-sdk-path"]),
+            compiler: try await query(["swiftc", "--version"])
+        )
+    }
+}
+
 /// Builds the simulator test helper once per toolchain into the build directory (kept across runs with a
 /// persistent workspace or `--build-directory`).
 enum SimulatorHelper {
@@ -13,22 +38,13 @@ enum SimulatorHelper {
     }
 
     static func build(into directory: String, executor: some ProcessExecutor, logs: String) async throws -> Built {
-        func query(_ arguments: [String]) async throws -> String {
-            let output = try await executor.execute(
-                ToolCommand(executable: "/usr/bin/xcrun", arguments: arguments),
-                directory: directory,
-                environment: subjectEnvironment(nil),
-                timeout: 120
-            )
-            guard output.exitStatus == 0, !output.truncated else {
-                throw LitmusFailure("`xcrun \(arguments.joined(separator: " "))` failed")
-            }
-            return String(decoding: output.stdout, as: UTF8.self).trimmingCharacters(in: .whitespacesAndNewlines)
-        }
-        let platform = try await query(["--sdk", "iphonesimulator", "--show-sdk-platform-path"])
-        let sdk = try await query(["--sdk", "iphonesimulator", "--show-sdk-path"])
-        let compiler = try await query(["--sdk", "iphonesimulator", "swiftc", "--version"])
-        let resolvedSimctl = try? await query(["--find", "simctl"])
+        let toolchain = try await SimulatorToolchain.resolve(executor: executor, directory: directory)
+        let (platform, sdk, compiler) = (toolchain.platform, toolchain.sdk, toolchain.compiler)
+        let resolvedSimctl = try? await HelperCache.xcrun(
+            ["--find", "simctl"],
+            executor: executor,
+            directory: directory
+        )
         let simctl = resolvedSimctl.flatMap { BinaryTrustChecker.isTrusted(at: $0) ? $0 : nil } ?? "/usr/bin/xcrun"
         let frameworks = platform + "/Developer/Library/Frameworks"
         let helper = try await HelperCache.helper(

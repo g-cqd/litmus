@@ -14,6 +14,20 @@ enum HelperCache {
         #endif
     }
 
+    /// `xcrun <arguments>`'s standard output, trimmed; throws when it fails.
+    static func xcrun(_ arguments: [String], executor: some ProcessExecutor, directory: String) async throws -> String {
+        let output = try await executor.execute(
+            ToolCommand(executable: "/usr/bin/xcrun", arguments: arguments),
+            directory: directory,
+            environment: subjectEnvironment(nil),
+            timeout: 120
+        )
+        guard output.exitStatus == 0, !output.truncated else {
+            throw LitmusFailure("`xcrun \(arguments.joined(separator: " "))` failed")
+        }
+        return String(decoding: output.stdout, as: UTF8.self).trimmingCharacters(in: .whitespacesAndNewlines)
+    }
+
     /// The helper's path, compiled when it is missing: `arguments(source, output, architecture)` are `xcrun`'s.
     /// - Parameters:
     ///   - compiler: the compiler's `--version`; the helper is keyed by its source, the compiler and the architecture.

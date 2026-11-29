@@ -99,5 +99,79 @@ struct XcodeTests: Decodable {
         let name: String?
         let result: String?
         let children: [Node]?
+        /// `test://com.apple.xcode/<container>/<Target>/<Suite>/<test>`; on test cases.
+        var nodeIdentifierURL: String? = nil
+        var durationInSeconds: Double? = nil
+    }
+}
+
+extension TestEvidence {
+    /// Counts and summed durations per test unit (`Target/Suite`, or `Target/test()` for a top-level test; see
+    /// ``XcodeResultStream/suite(identifierURL:)``) from `xcresulttool get test-results tests`: what a run limited to
+    /// those units (`-only-testing`) must count. A test case counts once, whatever its arguments. Nil when a test case
+    /// has no unit or an unknown result.
+    public static func xcresultUnits(_ bytes: [UInt8]) -> (counts: [String: TestCounts], nanoseconds: [String: Int64])?
+    {
+        guard let tree = try? ArtifactCodec.decode(XcodeTests.self, bytes: bytes) else { return nil }
+        var counts: [String: TestCounts] = [:]
+        var nanoseconds: [String: Int64] = [:]
+        func visit(_ node: XcodeTests.Node, depth: Int) -> Bool {
+            guard depth < 64 else { return false }
+            guard node.nodeType == "Test Case" else {
+                return (node.children ?? []).allSatisfy { visit($0, depth: depth + 1) }
+            }
+            guard let url = node.nodeIdentifierURL, let unit = XcodeResultStream.suite(identifierURL: url) else {
+                return false
+            }
+            let previous = counts[unit] ?? TestCounts(passed: 0, failed: 0, skipped: 0)
+            switch node.result {
+            case "Passed", "Expected Failure":
+                counts[unit] = TestCounts(
+                    passed: previous.passed + 1,
+                    failed: previous.failed,
+                    skipped: previous.skipped
+                )
+            case "Failed":
+                counts[unit] = TestCounts(
+                    passed: previous.passed,
+                    failed: previous.failed + 1,
+                    skipped: previous.skipped
+                )
+            case "Skipped":
+                counts[unit] = TestCounts(
+                    passed: previous.passed,
+                    failed: previous.failed,
+                    skipped: previous.skipped + 1
+                )
+            default: return false
+            }
+            nanoseconds[unit, default: 0] += Int64(max(0, node.durationInSeconds ?? 0) * 1_000_000_000)
+            return true
+        }
+        for node in tree.testNodes where !visit(node, depth: 0) { return nil }
+        return (counts, nanoseconds)
+    }
+
+    /// The per-test reach a control run's probe trace (``XcodeTestProbe``) records: for each mutant, the test units
+    /// that reached it, and the mutants reached where no test of the run's targets was running (launch, a detached
+    /// task, another thread, an unknown scope). A line that is not a reach record is ignored; a mutant in `outside`
+    /// is not narrowed, whatever else reached it.
+    static func probeTrace(
+        _ bytes: [UInt8],
+        targets: TestTargetNames
+    ) -> (byMutant: [String: Set<String>], outside: Set<String>) {
+        var byMutant: [String: Set<String>] = [:]
+        var outside: Set<String> = []
+        for line in bytes.split(separator: UInt8(ascii: "\n")) where !line.isEmpty {
+            guard let object = try? JSONSerialization.jsonObject(with: Data(line)) as? [String: Any],
+                let id = object["litmusReach"] as? String, id.count == 16, id.allSatisfy(\.isHexDigit)
+            else { continue }
+            if let record = object["test"] as? String, let unit = XcodeTestProbe.unit(record, targets: targets) {
+                byMutant[id, default: []].insert(unit)
+            } else {
+                outside.insert(id)
+            }
+        }
+        return (byMutant, outside)
     }
 }

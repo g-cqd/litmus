@@ -27,7 +27,7 @@ extension RunSession {
         let harness = try await baselineHarness()
         account("discovery", since: phase)
         phase = clock.now
-        let singlePassReach = options.perTestReach && harness.selectsTests && harness.controlsSwiftTesting
+        let singlePassReach = options.perTestReach && harness.selectsTests && harness.recordsPerTestReach
         var run = try await runBaseline(on: harness, singlePassReach: singlePassReach)
         account("tests", since: phase)
         guard run.execution.result.outcome == .passed, let counts = run.execution.result.counts, counts.passed > 0
@@ -70,6 +70,23 @@ extension RunSession {
             fleet: nil,
             notes: &notes
         )
+        if harness is XcodeHarness<Executor>, options.perTestReach {
+            // Per-test reach under xcodebuild: the probe names the test that reached each mutant, so a mutant runs only
+            // the tests that reach it, and its narrowed survivors are rechecked against every covering module.
+            switch await XcodeTestProbe.build(
+                destination: driver.destination,
+                into: artifacts,
+                executor: runner.executor,
+                logs: logs
+            ) {
+            case .success(let probe): testProbe = probe
+            case .failure(let failure):
+                notes.append(
+                    "per-test reach not recorded under xcodebuild: \(failure.description); mutants run every covering module"
+                )
+            }
+            if testProbe != nil, options.simulators <= 1 { harness = xcodeHarness(fleet: nil) }
+        }
         if harness is XcodeHarness<Executor>, options.simulators > 1 {
             startSimulatorPool(extraSimulators: true)
             harness = xcodeHarness(fleet: await simulatorFleet(notes: &notes))
@@ -96,7 +113,8 @@ extension RunSession {
             artifacts: artifacts,
             logs: logs,
             fleet: fleet,
-            keepResultBundles: options.keepResultBundles
+            keepResultBundles: options.keepResultBundles,
+            probe: testProbe
         )
     }
 

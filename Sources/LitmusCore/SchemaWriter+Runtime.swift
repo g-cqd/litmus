@@ -1,6 +1,10 @@
 internal import Foundation
 
 extension SchemaWriter {
+    /// Hypothesis `Narrowing.Inert` (proofs/Litmus/Narrowing.lean) rests here: a switch that is not the active mutant's, or is
+    /// not evaluated, leaves the original code; and every evaluation is recorded (`reaches` of `Narrowing.Suite`), with the running test's
+    /// name when the Xcode probe is present (``XcodeTestProbe``).
+    ///
     /// Emits the per-file runtime without adding `import Foundation`, using `@_silgen_name` C bindings for environment
     /// and marker/trace file I/O so files in modules with `internal import Foundation` or `private import Foundation`
     /// never suffer access-level import collisions.
@@ -16,7 +20,7 @@ extension SchemaWriter {
             let kwUnsafe = strict ? "unsafe " : ""
             // SAFETY (the page): `words` is a mapping of the whole fixed layout, never unmapped, indexed only below it.
             let atSafe = strict ? "@safe " : ""
-            return """
+            return probeBlock(symbol: symbol, atUnsafe: atUnsafe, kwUnsafe: kwUnsafe) + """
                 \(atUnsafe)@_silgen_name("getenv") nonisolated private func \(symbol)_getenv(_ name: Swift.UnsafePointer<Swift.CChar>) -> Swift.UnsafeMutablePointer<Swift.CChar>?
                 \(atUnsafe)@_silgen_name("open") nonisolated private func \(symbol)_open(_ path: Swift.UnsafePointer<Swift.CChar>, _ oflag: Swift.Int32, _ mode: Swift.UInt32) -> Swift.Int32
                 @_silgen_name("close") nonisolated private func \(symbol)_close(_ fd: Swift.Int32) -> Swift.Int32
@@ -68,10 +72,16 @@ extension SchemaWriter {
                         return true
                     }
                 }
-                nonisolated private final class \(symbol)_Tracker: @unchecked Swift.Sendable {
+                // SAFETY (the probe): a C function the process's probe library exports, called only with a buffer
+                // and its capacity, which it never writes past.
+                \(atSafe)nonisolated private final class \(symbol)_Tracker: @unchecked Swift.Sendable {
                     private var rawLock: Swift.UInt32 = 0
                     private var touched = Swift.Set<Swift.String>()
                     private var traceFD: Swift.Int32 = -1
+                    /// Litmus's Xcode test probe, when the process carries it; nil keeps one line per evaluation.
+                    private var probe: \(symbol)_Probe?
+                    /// The (mutant, test) pairs already traced while the probe names tests.
+                    private var pairs = Swift.Set<Swift.String>()
                     init() {
                         if let path = \(symbol)_trace, !path.isEmpty {
                             var bytes = Swift.Array(path.utf8)
@@ -85,6 +95,7 @@ extension SchemaWriter {
                                 )
                             }
                         }
+                        if traceFD >= 0 { \(kwUnsafe)probe = \(symbol)_probe() }
                     }
                     func record(_ id: Swift.String, directory: Swift.String?) {
                         Swift.withUnsafeMutablePointer(to: &rawLock) { ptr in \(kwUnsafe)\(symbol)_lock(ptr) }
@@ -103,9 +114,17 @@ extension SchemaWriter {
                             }
                         }
                         if traceFD >= 0 {
-                            let line = Swift.Array(("{\\"litmusReach\\":\\"" + id + "\\"}\\n").utf8)
-                            line.withUnsafeBytes { raw in
-                                if let ptr = raw.baseAddress { _ = \(kwUnsafe)\(symbol)_write(traceFD, ptr, raw.count) }
+                            let text: Swift.String?
+                            if let probe = \(kwUnsafe)probe {
+                                text = \(kwUnsafe)\(symbol)_probeLine(id, probe, &pairs)
+                            } else {
+                                text = "{\\"litmusReach\\":\\"" + id + "\\"}\\n"
+                            }
+                            if let text {
+                                let line = Swift.Array(text.utf8)
+                                line.withUnsafeBytes { raw in
+                                    if let ptr = raw.baseAddress { _ = \(kwUnsafe)\(symbol)_write(traceFD, ptr, raw.count) }
+                                }
                             }
                         }
                     }

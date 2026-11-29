@@ -154,6 +154,8 @@ public enum SchemaWriter {
             branchBytes: &branchBytes
         )
         if !placement.isTopLevelCode { output.append(contentsOf: ("\n" + declarations).utf8) }
+        // The rendered text is parsed below before any build.
+        // @fc:accept cut-then-decode -- pieces are cut at SwiftSyntax token offsets, which start characters
         let renderedText = String(decoding: output, as: UTF8.self)
         // Static verification: every rendered schema must parse without syntax errors before a build is started.
         let reparsed = Parser.parse(source: renderedText)

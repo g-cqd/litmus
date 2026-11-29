@@ -45,6 +45,10 @@ struct Judge: Sendable {
     var timings = MutantTimings()
 
     /// The reaching tests a mutant's runs are limited to: known, not empty, every count known; nil runs the modules.
+    ///
+    /// Proof (proofs/Litmus/Narrowing.lean): `U m` of `Narrowing.killedNarrowed`, `some` the reaching units, `none`
+    /// when not known; `covering[site.id]` is `C m`. `Narrowing.narrowed_exact` needs `reaching ⊆ U ⊆ C`: units of other targets are
+    /// dropped where reach is recorded (`collectReach`), and a mutant reached outside any test has no units.
     func selected(_ site: Mutation) -> [String]? {
         guard harness.selectsTests, let tests = reach[site.id], !tests.isEmpty,
             tests.allSatisfy({ testCounts[$0] != nil })
