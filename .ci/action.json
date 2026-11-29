@@ -42,8 +42,16 @@
     {
       "id": "doc-options",
       "run": "swift build --product litmus && .ci/swift-ci options \"$(swift build --show-bin-path)/litmus\" README.md docs",
-      "after": "macos-debug",
-      "title": "Documentation · Options"
+      "title": "Documentation · Options",
+      "paths": [
+        "README.md",
+        "docs/**",
+        "Sources/**",
+        "Package.swift",
+        "Package.resolved",
+        ".ci/action.json"
+      ],
+      "os": "macOS"
     }
   ],
   "swift": {
