@@ -38,7 +38,10 @@ extension Run {
         options.suiteWidth = suiteWidth
         options.selectTestTargets = !noTestTargetSelection
         options.perTestReach = perTestReach
-        options.recheckSurvivors = !noRecheckSurvivors
+        if deprecatedNoRecheckSurvivors {
+            stderr("litmus: warning: --no-recheck-survivors is deprecated; use --assume-independent-tests")
+        }
+        options.recheckSurvivors = !(assumeIndependentTests || deprecatedNoRecheckSurvivors)
         options.budgetSeconds = budget
         options.maxMutants = maxMutants
         options.inactiveSchemaBaseline = !unmutatedBaseline
@@ -119,14 +122,18 @@ extension Run {
         options.progress = progress || verbose
         options.verbose = verbose
         options.testTargets = testTarget
-        if unsafePackageTests {
+        if deprecatedUnsafePackageTests {
+            stderr("litmus: warning: --unsafe-package-tests is deprecated; use --package-tests-only")
+        }
+        let packageTestsOnly = packageTestsOnly || deprecatedUnsafePackageTests
+        if packageTestsOnly {
             guard testTarget.isEmpty, !noTestTargetSelection else {
                 throw ValidationError(
-                    "--unsafe-package-tests selects test targets; drop --test-target and --no-test-target-selection"
+                    "--package-tests-only selects test targets; drop --test-target and --no-test-target-selection"
                 )
             }
         }
-        options.packageTestsOnly = unsafePackageTests
+        options.packageTestsOnly = packageTestsOnly
         options.keepResultBundles = keepResultBundles
         do { options.scope = try await change.scope(root: subject.absoluteRoot, reach: reachFrom) } catch let error
             as ValidationError

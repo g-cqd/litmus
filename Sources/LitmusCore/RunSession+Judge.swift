@@ -123,6 +123,8 @@ extension RunSession {
         artifact.policy?.operators = options.operators.map(\.rawValue).sorted()
         artifact.policy?.testTargetSelection = run.harness.selectsModules && options.selectTestTargets
         if options.packageTestsOnly { artifact.policy?.packageTestsOnly = true }
+        let tradeOffs = TradeOff.of(options)
+        artifact.policy?.tradeOffs = tradeOffs.isEmpty ? nil : tradeOffs
     }
 
     /// The judge every mutant is decided by: baseline counts, deadlines, reused reach, and covering test targets.
@@ -145,7 +147,7 @@ extension RunSession {
         reuseNightlyReach(into: &judge)
         if options.packageTestsOnly, !run.harness.selectsModules {
             throw LitmusFailure(
-                "--unsafe-package-tests needs a harness that selects test modules (swiftpm-direct or xcodebuild), not \(run.harness.kind)"
+                "--package-tests-only needs a harness that selects test modules (swiftpm-direct or xcodebuild), not \(run.harness.kind)"
             )
         }
         if !options.testTargets.isEmpty {
@@ -198,7 +200,7 @@ extension RunSession {
         return judge
     }
 
-    /// What `--unsafe-package-tests` left out, for the report: the mutants that ran only their package's tests.
+    /// What `--package-tests-only` left out, for the report: the mutants that ran only their package's tests.
     func unsafePackageTestsNote() -> String {
         var narrowed = 0
         if let layout = ProjectLayout.discover(paths: [snapshot.root]) {
@@ -215,7 +217,8 @@ extension RunSession {
                 if byPath[site.path] == true { narrowed += 1 }
             }
         }
-        return "UNSAFE (--unsafe-package-tests): \(narrowed) of \(toRun.count) mutants ran only their own package's "
+        return
+            "may miss kills (--package-tests-only): \(narrowed) of \(toRun.count) mutants ran only their own package's "
             + "test targets; tests of the app or of other packages that also reach them were not built or run, so "
             + "some survivors may be killed by a full run"
     }

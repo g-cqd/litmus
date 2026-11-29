@@ -2,7 +2,7 @@
   "project": {
     "linux": false
   },
-  "quality": {
+  "quality": { "analyzers": ["deadwood", "dolly", "arcleak", "arcleak-obligations", "fcheck"],
     "paths": [
       "Sources"
     ],
@@ -44,5 +44,6 @@
       ".build/**",
       "bench/**"
     ]
-  }
+  },
+  "licenses": { "enabled": true, "overrides": { "swift-lmdb": "OLDAP-2.8" } }
 }

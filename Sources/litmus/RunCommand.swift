@@ -41,7 +41,10 @@ struct Run: AsyncParsableCommand {
     @Flag(help: "Run every mutant's whole suite instead of stopping at its first Swift Testing failure.")
     var noFailFast = false
 
-    @Option(help: "Kill confirmation: targeted (default: the failing tests alone, active and inactive), full, or none.")
+    @Option(
+        help:
+            "How a kill is confirmed: targeted (default: its failing tests rerun alone, with and without the mutant), full (the whole suite), or none (may count false kills: a flaky failure counts as a kill)."
+    )
     var killConfirmation: String = "targeted"
 
     @Flag(
@@ -108,20 +111,29 @@ struct Run: AsyncParsableCommand {
 
     @Flag(
         help:
-            "Unsafe: run each mutant in a Swift package only against that package's own test targets, and build only those (as mutest-swift does). Tests of the app or of other packages that also reach the code are left out, so their kills are lost and more mutants may survive; the report says so."
+            "May miss kills: run and build each mutant in a Swift package against that package's own test targets only. Tests of the app or of other packages that also reach the code are left out, so a mutant only they kill is reported surviving; never a false kill. The report lists it as a trade-off."
     )
-    var unsafePackageTests = false
+    var packageTestsOnly = false
+
+    @Flag(name: .customLong("unsafe-package-tests"), help: .hidden)
+    var deprecatedUnsafePackageTests = false
 
     @Flag(
         inversion: .prefixedNo,
         help:
-            "Narrow each mutant to the Swift Testing tests that reached it in the serial control pass (default: on; survivors are rechecked against every covering module)."
+            "Narrow each mutant to the suites that reached it in the control run, Swift Testing or XCTest (default: on; survivors are rechecked against every covering test unless --assume-independent-tests)."
     )
 
     var perTestReach = true
 
-    @Flag(help: "Skip re-verifying per-test-reach narrowed survivors against all covering test modules.")
-    var noRecheckSurvivors = false
+    @Flag(
+        help:
+            "May miss kills: do not rerun a survivor of a narrowed run against every covering test. Right when the tests do not depend on one another; saves a full covering run per survivor. The report lists it as a trade-off."
+    )
+    var assumeIndependentTests = false
+
+    @Flag(name: .customLong("no-recheck-survivors"), help: .hidden)
+    var deprecatedNoRecheckSurvivors = false
 
     @Option(help: "Seconds after which no schema build or first run starts; what did not run is reported, exit 0.")
     var budget: Int?
@@ -160,7 +172,10 @@ struct Run: AsyncParsableCommand {
     @Option(help: "Result store size bound in MiB; least recently used records are evicted past it.")
     var storeLimit: Int = 1024
 
-    @Option(help: "Reuse keys: closure (sound: every input of the package and its local dependencies) or declaration.")
+    @Option(
+        help:
+            "Reuse keys: closure (default: every input of the package and its local dependencies) or declaration (may reuse stale verdicts: the mutated declaration and its test targets only)."
+    )
     var reuse: String = "closure"
 
     @Option(help: "Reuse the decided verdicts of an earlier run directory whose keys still match.")

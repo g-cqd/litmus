@@ -1,7 +1,7 @@
 internal import ProjectModel
 
 extension ProjectClassification {
-    /// The test targets that can reach `path`. With `packageOnly` (`--unsafe-package-tests`), only those of the Swift
+    /// The test targets that can reach `path`. With `packageOnly` (`--package-tests-only`), only those of the Swift
     /// package compiling it, like mutest-swift: an app or another package that also reaches the file is left out. A
     /// file no package compiles (app code), or whose package has no covering test target, keeps every covering target.
     /// `narrowed` says whether the package alone was kept.

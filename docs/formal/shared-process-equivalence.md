@@ -23,7 +23,7 @@ These rules are in `SharedProcessHarness` and `docs/design/shared-process.md`.
 
 Otherwise the worker is replaced and the mutant is decided in a fresh process. A failure caused by state the process carried over from an earlier mutant therefore cannot become a kill.
 
-**S2. No shared survivor stands alone.** A shared worker reports a pass only when the judge will recheck it in a fresh process against the whole covering modules (`recheckSurvivors`, the default). With `--no-recheck-survivors`, the run is redone fresh at once. Every survivor's verdict thus comes from a fresh process, as with `off`.
+**S2. No shared survivor stands alone.** A shared worker reports a pass only when the judge will recheck it in a fresh process against the whole covering modules (`recheckSurvivors`, the default). With `--assume-independent-tests`, the run is redone fresh at once. Every survivor's verdict thus comes from a fresh process, as with `off`.
 
 **S3. Process-lifetime switches.** A switch evaluated while the bundle loads, or differently across two unmutated passes, is process-cached, such as a `static let` built from a mutated expression. Its mutant always runs in a fresh process.
 

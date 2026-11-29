@@ -1322,3 +1322,38 @@ private func activeID(in environment: [String: String]) -> String {
     }?
     .value ?? ""
 }
+
+@Test(.timeLimit(.minutes(10))) func `options that trade accuracy are recorded, each with the way it can be wrong`()
+    async throws
+{
+    let defaults = TradeOff.of(RunOptions())
+    #expect(defaults.isEmpty)
+    var options = RunOptions()
+    options.packageTestsOnly = true
+    options.recheckSurvivors = false
+    options.killConfirmation = .none
+    options.reuseMode = .declaration
+    #expect(
+        TradeOff.of(options).map(\.option)
+            == [
+                "--package-tests-only", "--assume-independent-tests", "--kill-confirmation none", "--reuse declaration",
+            ]
+    )
+    #expect(
+        TradeOff.of(options).map(\.effect)
+            == [.mayMissKills, .mayMissKills, .mayCountFalseKills, .mayReuseStaleVerdicts]
+    )
+    // Without per-test reach nothing is narrowed, so not rechecking survivors trades nothing.
+    options.perTestReach = false
+    #expect(!TradeOff.of(options).map(\.option).contains("--assume-independent-tests"))
+
+    let (artifact, base) = try await run(FakeExecutor()) { $0.killConfirmation = .none }
+    defer { try? FileManager.default.removeItem(at: base) }
+    #expect(artifact.policy?.tradeOffs?.map(\.option) == ["--kill-confirmation none"])
+    let report = try await MutationReport.make(artifact, root: base.path + "/input", relative: true)
+    let markdown = MarkdownReport.render(report, artifact: artifact)
+    #expect(markdown.contains("**Trade-off, may count false kills (`--kill-confirmation none`):**"))
+    let (plain, plainBase) = try await run(FakeExecutor())
+    defer { try? FileManager.default.removeItem(at: plainBase) }
+    #expect(plain.policy?.tradeOffs == nil)
+}

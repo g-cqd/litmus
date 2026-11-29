@@ -4,7 +4,7 @@ import Testing
 
 @testable import LitmusCore
 
-/// `--unsafe-package-tests`: a mutant in a package runs only that package's own test targets.
+/// `--package-tests-only`: a mutant in a package runs only that package's own test targets.
 @Suite struct PackageTestNarrowingTests {
     /// `Fixtures/PackageApp`: an iOS app linking the local package `Kit`; the app's hosted `PackageAppTests` and
     /// the package's `KitTests` both reach `Kit.swift`.

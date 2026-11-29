@@ -5,7 +5,9 @@ that reached it. This page says why that loses no kill, what is proved, what is 
 is about. The proofs are in [`proofs/`](../proofs), in Lean 4 without libraries, and CI checks them
 ([`proofs.yml`](../.github/workflows/proofs.yml)): `cd proofs && lake build --wfail`.
 
-The unsafe option `--unsafe-package-tests` is outside this page: it leaves out test targets on purpose.
+`--package-tests-only` is outside this page: it leaves out test targets on purpose, and may miss kills. Without the
+recheck (`--assume-independent-tests`), `no_lost_kill` no longer applies, and a survivor's verdict is the full one only
+under isolation (A3, `narrowed_exact`).
 
 ## The argument
 

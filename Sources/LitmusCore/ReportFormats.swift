@@ -59,12 +59,8 @@ public enum MarkdownReport {
             if !summary.isEmpty { facts.append("Skipped: \(summary)") }
         }
         if !report.successfulExecution { facts.append("**Execution incomplete, stale or unresolved: see the notes.**") }
-        if artifact.policy?.packageTestsOnly == true {
-            facts.append(
-                "**Unsafe narrowing (`--unsafe-package-tests`):** mutants in a Swift package ran only that package's "
-                    + "test targets; tests of the app or other packages that also reach them did not run, so some "
-                    + "survivors may be killed by a full run."
-            )
+        for tradeOff in artifact.policy?.tradeOffs ?? [] {
+            facts.append("**Trade-off, \(tradeOff.effect.label) (`\(tradeOff.option)`):** \(tradeOff.reason).")
         }
         lines += facts.map { "- " + $0 }
         if !artifact.results.isEmpty {

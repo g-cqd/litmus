@@ -129,7 +129,7 @@ extension RunSession {
         for site in covered {
             guard var tests = reach[site.id].map(Set.init), !tests.isEmpty else { continue }
             // An Xcode test unit (`Target/Suite`) of a target the mutant does not run (`--test-target`,
-            // `--unsafe-package-tests`) is not selected; with none left, the mutant runs its covering modules.
+            // `--package-tests-only`) is not selected; with none left, the mutant runs its covering modules.
             if judge.harness.kind == "xcodebuild", let modules = judge.covering[site.id] {
                 tests = tests.filter { unit in
                     unit.split(separator: "/").first.map { modules.contains(String($0)) } ?? false
@@ -219,7 +219,7 @@ extension RunSession {
     ///
     /// Proof (proofs/Litmus/Narrowing.lean): the recheck is the right disjunct of `Narrowing.killedNarrowed`, the
     /// covering run of a narrowed survivor, on which `Narrowing.no_lost_kill` rests. Without it
-    /// (`--no-recheck-survivors`) a narrowed survivor is final, and its verdict is the full one only under isolation
+    /// (`--assume-independent-tests`) a narrowed survivor is final, and its verdict is the full one only under isolation
     /// (`Narrowing.narrowed_exact`, hypothesis `Narrowing.Isolated`).
     // @fc:proof realizes lean:Litmus.Narrowing.killedNarrowed
     // @fc:proof relies lean:Litmus.Narrowing.no_lost_kill

@@ -25,13 +25,95 @@ public struct RunPolicy: Codable, Sendable, Equatable {
     public var suiteWidth: Int? = nil
     /// Whether each mutant ran only the test targets that can reach its file.
     public var testTargetSelection: Bool? = nil
-    /// True when mutants in a Swift package ran only that package's test targets (`--unsafe-package-tests`); nil
+    /// True when mutants in a Swift package ran only that package's test targets (`--package-tests-only`); nil
     /// otherwise.
     public var packageTestsOnly: Bool? = nil
+    /// The options that traded accuracy for time, and which way each can be wrong; nil when none did.
+    public var tradeOffs: [TradeOff]? = nil
     /// Which build the baseline ran on: `inactive-schema` or `unmutated`; nil before 0.3.
     public var baselineBuild: String? = nil
     /// The operators mutated, as rule ids; nil before 0.4 (the three stable ones).
     public var operators: [String]? = nil
+}
+
+/// An option that trades accuracy for time, and which way it can make a verdict wrong.
+public struct TradeOff: Codable, Sendable, Equatable {
+    /// Which way a verdict can be wrong.
+    public enum Effect: String, Codable, Sendable {
+        /// A mutant can be reported surviving that the default run kills: the score can only be lower.
+        case mayMissKills = "may-miss-kills"
+        /// A mutant can be reported killed that no test detects (a flaky failure): the score can be higher.
+        case mayCountFalseKills = "may-count-false-kills"
+        /// A verdict can be reused from code that changed in a way the keys do not see: either way.
+        case mayReuseStaleVerdicts = "may-reuse-stale-verdicts"
+
+        /// The label reports show.
+        public var label: String {
+            switch self {
+            case .mayMissKills: "may miss kills"
+            case .mayCountFalseKills: "may count false kills"
+            case .mayReuseStaleVerdicts: "may reuse stale verdicts"
+            }
+        }
+    }
+
+    /// The option as typed, `--kill-confirmation none`.
+    public let option: String
+    public let effect: Effect
+    /// What it skips, in a sentence.
+    public let reason: String
+
+    public init(option: String, effect: Effect, reason: String) {
+        self.option = option
+        self.effect = effect
+        self.reason = reason
+    }
+
+    /// The trade-offs `options` make, in a fixed order; empty with the defaults.
+    public static func of(_ options: RunOptions) -> [TradeOff] {
+        var tradeOffs: [TradeOff] = []
+        if options.packageTestsOnly {
+            tradeOffs.append(
+                TradeOff(
+                    option: "--package-tests-only",
+                    effect: .mayMissKills,
+                    reason: "mutants in a Swift package ran only that package's test targets, not the app's or other "
+                        + "packages' that also reach them"
+                )
+            )
+        }
+        if options.perTestReach, !options.recheckSurvivors {
+            tradeOffs.append(
+                TradeOff(
+                    option: "--assume-independent-tests",
+                    effect: .mayMissKills,
+                    reason: "a survivor of a run narrowed to its reaching suites was not rerun against every covering "
+                        + "test; right when the tests do not depend on one another"
+                )
+            )
+        }
+        if options.killConfirmation == .none {
+            tradeOffs.append(
+                TradeOff(
+                    option: "--kill-confirmation none",
+                    effect: .mayCountFalseKills,
+                    reason: "a failing run that reached the mutant counted as a kill without a rerun, so a flaky "
+                        + "failure counts too"
+                )
+            )
+        }
+        if options.reuseMode == .declaration {
+            tradeOffs.append(
+                TradeOff(
+                    option: "--reuse declaration",
+                    effect: .mayReuseStaleVerdicts,
+                    reason: "verdicts were reused when the mutated declaration and its test targets were unchanged, "
+                        + "whatever else changed"
+                )
+            )
+        }
+        return tradeOffs
+    }
 }
 
 /// The limits a run was given, and what they left untested.

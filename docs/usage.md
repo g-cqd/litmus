@@ -83,11 +83,31 @@ The entry goes to `.litmus-accepted.json` (or `acceptedFile`, or `--accepted-fil
 
 With UI test bundles under `xcodebuild` on one destination, `auto` and `on` also run a batch's first runs in one UI session: one `xcodebuild test-without-building` whose `.xctestrun` has one test-plan configuration per mutant, each launching the app with that mutant's activation variables. Results are read per configuration from the result bundle. A session decides survivors only. Failures, crashes and timeouts are rerun fresh and alone as usual, and a configuration that is missing or ran a different test population runs fresh. `--shared-process off` disables it.
 
-`--per-test-reach` is on by default (`--no-per-test-reach` turns it off): the serial control run records which Swift Testing tests reach each mutant, each mutant then runs only those tests, and a narrowed survivor is rechecked against every covering test module, so an XCTest-only kill is never lost.
+`--per-test-reach` is on by default (`--no-per-test-reach` turns it off): the control run records which suites reach each mutant (Swift Testing, and XCTest under `xcodebuild` on an iOS Simulator), each mutant then runs only those suites, and a narrowed survivor is rechecked against every covering test, so no kill of a full run is lost.
 
-`--progress` (the default when standard error is a terminal; `--no-progress` turns it off) prints one line per decided mutant. When `--resume` or a nightly run recorded how long each mutant took, the slowest start first. `--test-target NAME` (repeatable) runs only those test targets for every mutant, with the baseline still running them all. `--unsafe-package-tests` runs each mutant in a Swift package against that package's own test targets only (as mutest-swift does): faster, but kills by app-hosted or other packages' tests are lost, and the report says so.
+`--progress` (the default when standard error is a terminal; `--no-progress` turns it off) prints one line per decided mutant. When `--resume` or a nightly run recorded how long each mutant took, the slowest start first. `--test-target NAME` (repeatable) runs only those test targets for every mutant, with the baseline still running them all. `--package-tests-only` runs each mutant in a Swift package against that package's own test targets only: faster, but it may miss kills ([Trading accuracy for time](#trading-accuracy-for-time)).
 
 `--background` lowers build and first-pass priority. It can substantially increase wall time and may trigger a project's own compiler timing limits. `--xcodebuild-argument ARG` passes an additional argument to Xcode; repeat it for each argument and value.
+
+## Trading accuracy for time
+
+By default, every verdict is what running every test that can reach the mutant would give ([why](proofs.md)). Four
+options give some of that up for speed. Each is listed in `run.json` (`policy.tradeOffs`) and in the Markdown report,
+with the way it can be wrong:
+
+| Option | Can be wrong by | What it skips | Use it when |
+| --- | --- | --- | --- |
+| `--assume-independent-tests` | missing kills | the rerun of a narrowed survivor against every covering test | the tests do not share state; a pull-request gate where time counts |
+| `--package-tests-only` | missing kills | tests of the app and of other packages that also reach a package's code | a quick check of a package's own tests; never the only gate |
+| `--kill-confirmation none` | counting false kills | the rerun that tells a mutant's failure from a flaky one | the suite is known to be stable |
+| `--reuse declaration` | reusing stale verdicts | the inputs outside the mutated declaration and its test targets | local iteration, never a gate |
+
+"Missing kills" means a mutant can be reported surviving that the default run kills: the score can only be lower, never
+higher, so a gate on survivors stays strict. "Counting false kills" can make the score higher than it is. `--budget`,
+`--max-mutants` and `--skip-failing-targets` leave mutants out instead, and report them as not run.
+
+`--unsafe-package-tests` and `--no-recheck-survivors` are the former names of `--package-tests-only` and
+`--assume-independent-tests`; they still work, with a warning.
 
 ## Reports
 
