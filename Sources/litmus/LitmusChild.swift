@@ -35,8 +35,14 @@ enum LitmusChild {
         return "\(cache)/runs/\(stamp)-\(UUID().uuidString.prefix(6))"
     }
 
-    /// `run`'s arguments for warm repeated runs: a persistent build directory and result store per subject.
+    /// `run`'s arguments for warm repeated runs: a persistent workspace and result store per subject. A persistent
+    /// workspace, not a fresh copy with a kept build directory: the sources stay at the same paths with
+    /// unchanged files' times kept, so each call's build is incremental (the example fixture: 12.0 s → 6.6 s on the
+    /// second call), and the verdict store reuses what did not change.
     static func warmRunArguments(root: String, cache: String, output: String) -> [String] {
-        ["run", root, "--output", output, "--result-store", cache + "/store", "--build-directory", cache + "/build"]
+        [
+            "run", root, "--output", output, "--result-store", cache + "/store", "--workspace",
+            "persistent:" + cache + "/workspace",
+        ]
     }
 }
