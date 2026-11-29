@@ -175,6 +175,10 @@ struct ReuseContextInputs: Encodable {
     let baselineRepetitions: Int
     let suiteWidth: Int?
     let selectTestTargets: Bool
+    /// Set only when on, so the keys of runs without it are unchanged: a verdict from a run that left tests out is
+    /// never reused by one that runs them.
+    var packageTestsOnly: Bool? = nil
+    var testTargets: [String]? = nil
     let background: Bool
     let excluded: [String]
 }

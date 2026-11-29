@@ -18,7 +18,10 @@ extension RunSession {
             guard options.selectTestTargets, let layout = ProjectLayout.discover(paths: [snapshot.root]) else { return }
             let classification = ProjectClassification.load(layout)
             for path in Set(toRun.map(\.path)) {
-                let covering = classification.testTargets(covering: SourcePath.canonical(snapshot.root + "/" + path))
+                let covering = classification.coveringTestTargets(
+                    SourcePath.canonical(snapshot.root + "/" + path),
+                    packageOnly: options.packageTestsOnly
+                ).targets
                 guard !covering.isEmpty else { return }
                 targets.formUnion(covering.map(\.name))
             }

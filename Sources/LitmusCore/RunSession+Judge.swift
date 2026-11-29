@@ -1,4 +1,6 @@
 internal import Foundation
+internal import ProjectModel
+internal import SourceCorpus
 
 extension RunSession {
     /// The deadlines and worker count the baseline's cost sets for every later run.
@@ -118,6 +120,7 @@ extension RunSession {
         artifact.policy?.suiteWidth = options.suiteWidth
         artifact.policy?.operators = options.operators.map(\.rawValue).sorted()
         artifact.policy?.testTargetSelection = run.harness.selectsModules && options.selectTestTargets
+        if options.packageTestsOnly { artifact.policy?.packageTestsOnly = true }
     }
 
     /// The judge every mutant is decided by: baseline counts, deadlines, reused reach, and covering test targets.
@@ -138,6 +141,11 @@ extension RunSession {
         judge.baselineByModule = baselineByModule
         judge.hostedModules = hostedModules(of: run.harness)
         reuseNightlyReach(into: &judge)
+        if options.packageTestsOnly, !run.harness.selectsModules {
+            throw LitmusFailure(
+                "--unsafe-package-tests needs a harness that selects test modules (swiftpm-direct or xcodebuild), not \(run.harness.kind)"
+            )
+        }
         if !options.testTargets.isEmpty {
             guard run.harness.selectsModules else {
                 throw LitmusFailure(
@@ -150,11 +158,17 @@ extension RunSession {
                 "every mutant ran only the test targets \(chosen.sorted().joined(separator: ", ")) (--test-target)"
             )
         } else if run.harness.selectsModules, options.selectTestTargets {
-            judge.covering = Runner.coveringModules(toRun, root: snapshot.root, modules: Set(baselineByModule.keys))
+            judge.covering = Runner.coveringModules(
+                toRun,
+                root: snapshot.root,
+                modules: Set(baselineByModule.keys),
+                packageOnly: options.packageTestsOnly
+            )
             artifact.notes.append(
                 "test targets selected per mutant from the manifests for \(judge.covering.count) of "
                     + "\(toRun.count) mutants; the others run every test module"
             )
+            if options.packageTestsOnly { artifact.notes.append(unsafePackageTestsNote()) }
         }
         if !quarantined.isEmpty {
             // Covering targets over every module, quarantined ones included, then without them: an empty set means
@@ -162,11 +176,34 @@ extension RunSession {
             let all = Runner.coveringModules(
                 toRun,
                 root: snapshot.root,
-                modules: Set(baselineByModule.keys).union(quarantined.keys)
+                modules: Set(baselineByModule.keys).union(quarantined.keys),
+                packageOnly: options.packageTestsOnly && options.testTargets.isEmpty
             )
             for (id, modules) in all { judge.covering[id] = modules.subtracting(quarantined.keys) }
         }
         return judge
+    }
+
+    /// What `--unsafe-package-tests` left out, for the report: the mutants that ran only their package's tests.
+    func unsafePackageTestsNote() -> String {
+        var narrowed = 0
+        if let layout = ProjectLayout.discover(paths: [snapshot.root]) {
+            let classification = ProjectClassification.load(layout)
+            var byPath: [String: Bool] = [:]
+            for site in toRun {
+                if byPath[site.path] == nil {
+                    byPath[site.path] =
+                        classification.coveringTestTargets(
+                            SourcePath.canonical(snapshot.root + "/" + site.path),
+                            packageOnly: true
+                        ).narrowed
+                }
+                if byPath[site.path] == true { narrowed += 1 }
+            }
+        }
+        return "UNSAFE (--unsafe-package-tests): \(narrowed) of \(toRun.count) mutants ran only their own package's "
+            + "test targets; tests of the app or of other packages that also reach them were not built or run, so "
+            + "some survivors may be killed by a full run"
     }
 
     /// The nightly's per-test reach, for the mutants whose key is the same: nothing that could change which tests

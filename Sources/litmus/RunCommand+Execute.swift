@@ -119,6 +119,14 @@ extension Run {
         options.progress = progress || verbose
         options.verbose = verbose
         options.testTargets = testTarget
+        if unsafePackageTests {
+            guard testTarget.isEmpty, !noTestTargetSelection else {
+                throw ValidationError(
+                    "--unsafe-package-tests selects test targets; drop --test-target and --no-test-target-selection"
+                )
+            }
+        }
+        options.packageTestsOnly = unsafePackageTests
         options.keepResultBundles = keepResultBundles
         do { options.scope = try await change.scope(root: subject.absoluteRoot, reach: reachFrom) } catch let error
             as ValidationError

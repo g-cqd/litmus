@@ -25,6 +25,9 @@ public struct RunPolicy: Codable, Sendable, Equatable {
     public var suiteWidth: Int? = nil
     /// Whether each mutant ran only the test targets that can reach its file.
     public var testTargetSelection: Bool? = nil
+    /// True when mutants in a Swift package ran only that package's test targets (`--unsafe-package-tests`); nil
+    /// otherwise.
+    public var packageTestsOnly: Bool? = nil
     /// Which build the baseline ran on: `inactive-schema` or `unmutated`; nil before 0.3.
     public var baselineBuild: String? = nil
     /// The operators mutated, as rule ids; nil before 0.4 (the three stable ones).

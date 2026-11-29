@@ -85,7 +85,7 @@ With UI test bundles under `xcodebuild` on one destination, `auto` and `on` also
 
 `--per-test-reach` is on by default (`--no-per-test-reach` turns it off): the serial control run records which Swift Testing tests reach each mutant, each mutant then runs only those tests, and a narrowed survivor is rechecked against every covering test module, so an XCTest-only kill is never lost.
 
-`--progress` (the default when standard error is a terminal; `--no-progress` turns it off) prints one line per decided mutant. When `--resume` or a nightly run recorded how long each mutant took, the slowest start first. `--test-target NAME` (repeatable) runs only those test targets for every mutant, with the baseline still running them all.
+`--progress` (the default when standard error is a terminal; `--no-progress` turns it off) prints one line per decided mutant. When `--resume` or a nightly run recorded how long each mutant took, the slowest start first. `--test-target NAME` (repeatable) runs only those test targets for every mutant, with the baseline still running them all. `--unsafe-package-tests` runs each mutant in a Swift package against that package's own test targets only (as mutest-swift does): faster, but kills by app-hosted or other packages' tests are lost, and the report says so.
 
 `--background` lowers build and first-pass priority. It can substantially increase wall time and may trigger a project's own compiler timing limits. `--xcodebuild-argument ARG` passes an additional argument to Xcode; repeat it for each argument and value.
 

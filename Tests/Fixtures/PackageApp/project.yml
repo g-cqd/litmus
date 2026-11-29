@@ -1,0 +1,31 @@
+name: PackageApp
+options:
+  bundleIdPrefix: dev.litmus.fixture
+  deploymentTarget:
+    iOS: "18.0"
+settings:
+  base:
+    SWIFT_VERSION: "6.0"
+    CODE_SIGNING_ALLOWED: "NO"
+    GENERATE_INFOPLIST_FILE: "YES"
+packages:
+  Kit:
+    path: Kit
+targets:
+  PackageApp:
+    type: application
+    platform: iOS
+    sources: [App]
+    dependencies:
+      - package: Kit
+        product: Kit
+  PackageAppTests:
+    type: bundle.unit-test
+    platform: iOS
+    sources: [AppTests]
+    dependencies:
+      - target: PackageApp
+    settings:
+      base:
+        TEST_HOST: "$(BUILT_PRODUCTS_DIR)/PackageApp.app/PackageApp"
+        BUNDLE_LOADER: "$(TEST_HOST)"

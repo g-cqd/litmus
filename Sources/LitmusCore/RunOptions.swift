@@ -79,6 +79,10 @@ public struct RunOptions: Sendable {
     public var suiteWidth: Int?
     /// Run, for each mutant, only the test targets that can reach its file (from the manifests, without building).
     public var selectTestTargets = true
+    /// Unsafe (`--unsafe-package-tests`): a mutant in a Swift package runs only that package's own covering test
+    /// targets, and an Xcode build is narrowed to them. Tests of the app or of other packages that reach the code are
+    /// neither built nor run, so their kills are lost: more survivors, never fewer.
+    public var packageTestsOnly = false
     /// Record which Swift Testing tests reach which mutants (`RunArtifact.perTestReach`) in a single serial control
     /// pass via an event-stream FIFO, narrowing each mutant's execution to its reaching tests.
     /// On by default: the pass costs no extra run, and narrowed survivors are rechecked against every covering module.

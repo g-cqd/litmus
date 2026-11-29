@@ -107,6 +107,12 @@ struct Run: AsyncParsableCommand {
     var noTestTargetSelection = false
 
     @Flag(
+        help:
+            "Unsafe: run each mutant in a Swift package only against that package's own test targets, and build only those (as mutest-swift does). Tests of the app or of other packages that also reach the code are left out, so their kills are lost and more mutants may survive; the report says so."
+    )
+    var unsafePackageTests = false
+
+    @Flag(
         inversion: .prefixedNo,
         help:
             "Narrow each mutant to the Swift Testing tests that reached it in the serial control pass (default: on; survivors are rechecked against every covering module)."

@@ -150,6 +150,8 @@ extension RunSession {
                 baselineRepetitions: options.baselineRepetitions,
                 suiteWidth: options.suiteWidth,
                 selectTestTargets: options.selectTestTargets,
+                packageTestsOnly: options.packageTestsOnly ? true : nil,
+                testTargets: options.testTargets.isEmpty ? nil : options.testTargets.sorted(),
                 background: options.background,
                 excluded: options.exclude.sorted()
             )

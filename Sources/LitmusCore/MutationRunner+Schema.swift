@@ -10,14 +10,22 @@ extension MutationRunner {
     /// manifests (`ProjectClassification.testTargets(covering:)`), as module names, among `modules`
     /// (those the suite has). A mutant whose file no target claims, or whose targets are not among them, is left out:
     /// it runs every module.
-    static func coveringModules(_ mutations: [Mutation], root: String, modules: Set<String>) -> [String: Set<String>] {
+    static func coveringModules(
+        _ mutations: [Mutation],
+        root: String,
+        modules: Set<String>,
+        packageOnly: Bool = false
+    ) -> [String: Set<String>] {
         guard !modules.isEmpty, let layout = ProjectLayout.discover(paths: [root]) else { return [:] }
         let classification = ProjectClassification.load(layout)
         var byPath: [String: Set<String>?] = [:]
         var covering: [String: Set<String>] = [:]
         for mutation in mutations {
             if byPath[mutation.path] == nil {
-                let targets = classification.testTargets(covering: SourcePath.canonical(root + "/" + mutation.path))
+                let targets = classification.coveringTestTargets(
+                    SourcePath.canonical(root + "/" + mutation.path),
+                    packageOnly: packageOnly
+                ).targets
                 // SwiftPM spells a module with `_` for spaces and dashes; Xcode's result bundles keep the target name.
                 let names = Set(targets.flatMap { [moduleName($0.name), $0.name] }).intersection(modules)
                 byPath[mutation.path] = .some(names.isEmpty ? nil : names)
