@@ -91,7 +91,7 @@ public enum MutationCensus {
             case degraded(String)
         }
         let outcomes = try await mapConcurrently(discovery.files, limit: min(max(jobs, 1), 16)) { path in
-            await LargeStack.run { () -> Outcome in
+            await AemiRuntime.LargeStack.run { () -> Outcome in
                 do {
                     switch try MutationPlanner.productionFile(path: path, classification: classification) {
                     case .excluded: return .excluded

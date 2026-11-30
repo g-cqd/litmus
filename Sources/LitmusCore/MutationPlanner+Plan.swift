@@ -78,7 +78,7 @@ extension MutationPlanner {
         )
         let planned = try await mapConcurrently(files, limit: min(max(jobs, 1), 16)) { path in
             try Task.checkCancellation()
-            return await LargeStack.run {
+            return await AemiRuntime.LargeStack.run {
                 planFile(
                     path: path,
                     root: root,
