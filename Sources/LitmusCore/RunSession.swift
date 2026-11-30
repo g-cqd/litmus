@@ -34,6 +34,9 @@ final class RunSession<Executor: ProcessExecutor> {
 
     /// How many of the artifact's notes `--verbose` has printed.
     var tracedNotes = 0
+    /// Test sets whose selection-control already passed without any mutant active in this session, keyed by the sorted
+    /// set of test identifiers, so later schema batches skip redundant control runs for identical reaching sets.
+    var verifiedSelectionControls: Set<[String]> = []
 
     var phase: ContinuousClock.Instant
 

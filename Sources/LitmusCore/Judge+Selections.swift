@@ -10,7 +10,14 @@ extension Judge {
     /// run that passes without the mutant. A single pass sees the reaching tests run together with every other test;
     /// alone, a suite can fail on its own (it relied on another's state), and a failure there is not the mutant's.
     // @fc:proof establishes lean:Litmus.Narrowing.narrowed_kill_genuine
-    mutating func controlSelections(_ covered: [Mutation], name: String, workers: Int) async throws -> Int {
+    /// - Parameter alreadyVerified: test sets (as sorted arrays) that already passed a counted control run without any
+    ///   mutant active in this session; skipped here and updated with every newly passing set.
+    mutating func controlSelections(
+        _ covered: [Mutation],
+        name: String,
+        workers: Int,
+        alreadyVerified: inout Set<[String]>
+    ) async throws -> Int {
         let runs = Set(covered.flatMap { selectionStages($0) ?? [] })
             .sorted { $0.joined(separator: "\u{0}") < $1.joined(separator: "\u{0}") }
         guard !runs.isEmpty else { return 0 }
@@ -18,8 +25,10 @@ extension Judge {
             runs,
             name: "\(name)-selection-control",
             workers: workers,
-            counted: true
+            counted: true,
+            reusing: alreadyVerified
         )
+        for set in passing { alreadyVerified.insert(set.sorted()) }
         var dropped = 0
         for site in covered {
             guard let stages = selectionStages(site), !stages.allSatisfy(passing.contains) else { continue }
@@ -29,6 +38,11 @@ extension Judge {
         return dropped
     }
 
+    mutating func controlSelections(_ covered: [Mutation], name: String, workers: Int) async throws -> Int {
+        var none: Set<[String]> = []
+        return try await controlSelections(covered, name: name, workers: workers, alreadyVerified: &none)
+    }
+
     /// The test sets that pass, each run alone with no mutant active, across `workers`: run `<name>-<index>`, and with
     /// `counted`, counting what the baseline counted for those tests. A set not run before `until` does not pass.
     func passingControls(
@@ -36,12 +50,15 @@ extension Judge {
         name: String,
         workers: Int,
         counted: Bool = false,
+        reusing alreadyVerified: Set<[String]> = [],
         until stop: StopRule? = nil
     ) async throws -> Set<[String]> {
-        var passing: Set<[String]> = []
+        var passing = Set(sets.filter { alreadyVerified.contains($0.sorted()) })
+        let pending = sets.filter { !alreadyVerified.contains($0.sorted()) }
+        guard !pending.isEmpty else { return passing }
         let controlling = self
         try await forEachConcurrently(
-            Array(sets.enumerated()),
+            Array(pending.enumerated()),
             limit: workers,
             { pair -> Bool in
                 if stop?.check() != nil { return false }
@@ -56,7 +73,7 @@ extension Judge {
                     || control.result.counts == Judge.passing(pair.element.map { controlling.testCounts[$0] })
             }
         ) { index, passed in
-            if passed { passing.insert(sets[index]) }
+            if passed { passing.insert(pending[index]) }
         }
         return passing
     }

@@ -164,4 +164,20 @@ import Testing
                 == [["App/LoginTests"], ["Lib/ParserTests"]]
         )
     }
+
+    @Test func `selection controls already verified in an earlier batch are reused without re-running`() async throws {
+        let harness = ReachTests.ScriptedHarness(kind: "xcodebuild", controlsSwiftTesting: false) { request in
+            ReachTests.result(.passed, passed: request.onlySwiftTesting == ["App/LoginTests"] ? 4 : 3)
+        }
+        var judge = try reaching(harness)
+        let site = ReachTests().site
+        var verified: Set<[String]> = []
+        let first = try await judge.controlSelections([site], name: "schema-1", workers: 1, alreadyVerified: &verified)
+        #expect(first == 0)
+        #expect(harness.requests.withLock { $0.count } == 2)
+        // A second batch whose mutants share the same reaching stages runs zero new controls.
+        let second = try await judge.controlSelections([site], name: "schema-2", workers: 1, alreadyVerified: &verified)
+        #expect(second == 0)
+        #expect(harness.requests.withLock { $0.count } == 2)
+    }
 }

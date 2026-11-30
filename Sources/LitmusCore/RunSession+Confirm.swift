@@ -21,6 +21,7 @@ extension RunSession {
             uniqueTestSets,
             name: "\(name)-confirm-control",
             workers: workers,
+            reusing: verifiedSelectionControls,
             until: stopRule
         )
         try await forEachConcurrently(

@@ -148,7 +148,12 @@ extension RunSession {
     /// A single pass sees the reaching tests run together, not alone: their runs are controlled before a kill among
     /// them is trusted (``Judge/controlSelections(_:name:workers:)``).
     func verifySelections(_ covered: [Mutation], judge: inout Judge, name: String, workers: Int) async throws {
-        let dropped = try await judge.controlSelections(covered, name: name, workers: workers)
+        let dropped = try await judge.controlSelections(
+            covered,
+            name: name,
+            workers: workers,
+            alreadyVerified: &verifiedSelectionControls
+        )
         if dropped > 0 {
             artifact.notes.append(
                 "\(dropped) mutant(s) of \(name) run their covering modules: their reaching tests did not pass together "
