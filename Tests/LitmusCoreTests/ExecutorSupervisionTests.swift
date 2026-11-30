@@ -115,11 +115,13 @@ func `DYLD variables reach a command outside SIP`() async throws {
     var supervision = Supervision()
     supervision.memoryLimitBytes = 64 << 20
     supervision.sampling = .milliseconds(25)
+    // The child outlives any scheduling delay: under a loaded sanitizer run, a 30 s child once finished before the
+    // sampler or the deadline ran at all.
     let output = try await BoundedExecutor().execute(
-        ToolCommand(executable: "/usr/bin/perl", arguments: ["-e", "my $x = 'a' x 400_000_000; sleep 30"]),
+        ToolCommand(executable: "/usr/bin/perl", arguments: ["-e", "my $x = 'a' x 400_000_000; sleep 300"]),
         directory: "/",
         environment: [:],
-        timeout: 20,
+        timeout: 400,
         supervision: supervision
     )
     #expect(output.exceededMemory)
