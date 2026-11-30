@@ -105,14 +105,30 @@ extension XcodeHarness {
         return result
     }
 
-    /// Runs `request` on a free device of `fleet`, its host apps installed there first; a device whose run crashed or
-    /// timed out is restarted.
+    /// Runs `request` on a free device of `fleet`, its host apps installed there first.
+    ///
+    /// A crash does not restart the device: `xcodebuild` launches a fresh test host for every run, and every process a
+    /// run leaves, the test host among them, carries its token and is ended when the run ends. A restart boots the whole
+    /// simulator again, whose background services then load the Mac for minutes, so the device is restarted only when
+    /// a run timed out and the device then does not answer.
     func runOnDevice(_ request: TestRunRequest, fleet: SimulatorFleet) async throws -> TestRunResult {
         try await fleet.withDevice { device in
             try await self.installHosts(on: device, fleet: fleet)
             let result = try await self.run(request, on: device)
-            return (result, result.outcome == .crashed || result.outcome == .timedOut)
+            guard result.outcome == .timedOut else { return (result, false) }
+            return (result, !(await self.answers(device)))
         }
+    }
+
+    /// Whether `device` still runs a command within 30 s: `simctl spawn <udid> /usr/bin/true`.
+    func answers(_ device: PoolDevice) async -> Bool {
+        let output = try? await executor.execute(
+            ToolCommand(executable: "/usr/bin/xcrun", arguments: ["simctl", "spawn", device.udid, "/usr/bin/true"]),
+            directory: artifacts,
+            environment: subjectEnvironment(nil),
+            timeout: 30
+        )
+        return output?.exitStatus == 0 && output?.timedOut == false
     }
 
     /// Installs the run's host apps (`TestHostPath`, `UITargetAppPath`) on `device` once per build, as `xcodebuild`

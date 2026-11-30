@@ -205,6 +205,12 @@ public struct BuildDriver: Codable, Sendable, Equatable {
         #endif
     }
 
+    /// No index while building: every compile otherwise also writes Xcode's index into the workspace, which Litmus never
+    /// reads (the type oracle reads the developer's own index, or `--index-store-path`). An explicit setting wins.
+    static func indexSettings(for arguments: [String]) -> [String] {
+        arguments.contains { $0.hasPrefix("COMPILER_INDEX_STORE_ENABLE=") } ? [] : ["COMPILER_INDEX_STORE_ENABLE=NO"]
+    }
+
     private var xcodeArguments: [String] {
         var arguments: [String] = []
         if let container { arguments += [container.hasSuffix(".xcworkspace") ? "-workspace" : "-project", container] }
@@ -213,5 +219,6 @@ public struct BuildDriver: Codable, Sendable, Equatable {
         if let testPlan { arguments += ["-testPlan", testPlan] }
         return arguments + xcodebuildArguments
             + Self.simulatorArchitectureSettings(for: xcodebuildArguments, destination: destination)
+            + Self.indexSettings(for: xcodebuildArguments)
     }
 }

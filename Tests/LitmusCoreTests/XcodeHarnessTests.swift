@@ -87,6 +87,13 @@ func `a crash Xcode charges to a test running in parallel is read as the crash i
     #expect(driver.buildCommand(workspace: "/w", artifacts: "/a").arguments.contains("ONLY_ACTIVE_ARCH=YES"))
 }
 
+@Test(.timeLimit(.minutes(10))) func `xcode builds write no index unless the user asked for one`() throws {
+    #expect(BuildDriver.indexSettings(for: []) == ["COMPILER_INDEX_STORE_ENABLE=NO"])
+    #expect(BuildDriver.indexSettings(for: ["COMPILER_INDEX_STORE_ENABLE=YES"]).isEmpty)
+    let driver = try BuildDriver(root: "/r", scheme: "App", destination: "platform=iOS Simulator,id=X")
+    #expect(driver.buildCommand(workspace: "/w", artifacts: "/a").arguments.contains("COMPILER_INDEX_STORE_ENABLE=NO"))
+}
+
 @Test(.timeLimit(.minutes(10))) func `xcode builds and tests disable code coverage unless the caller passed it`() throws
 {
     let driver = try BuildDriver(root: "/r", scheme: "App", destination: "platform=iOS Simulator,id=X")

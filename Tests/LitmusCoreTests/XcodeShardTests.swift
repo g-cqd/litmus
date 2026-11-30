@@ -116,3 +116,39 @@ import Testing
         )
     }
 }
+
+/// Answers `simctl spawn … /usr/bin/true` as scripted: a device that answers, or one that does not.
+private struct SpawnExecutor: ProcessExecutor {
+    let answers: Bool
+    func execute(
+        _ command: ToolCommand,
+        directory: String,
+        environment: [String: String],
+        timeout: Int,
+        supervision: Supervision
+    ) async throws -> ProcessOutput {
+        #expect(command.arguments.prefix(2) == ["simctl", "spawn"])
+        return ProcessOutput(
+            exitStatus: answers ? 0 : 124,
+            stdout: [],
+            stderr: [],
+            truncated: false,
+            timedOut: !answers
+        )
+    }
+}
+
+@Test func `a device is restarted after a timed-out run only when it no longer answers`() async throws {
+    let device = PoolDevice(index: 0, udid: "D0", name: "", directory: "/tmp")
+    let driver = try BuildDriver(root: "/r", scheme: "App", destination: "platform=iOS Simulator,id=D0")
+    for answers in [true, false] {
+        let harness = XcodeHarness(
+            executor: SpawnExecutor(answers: answers),
+            driver: driver,
+            workspace: "/w",
+            artifacts: "/tmp",
+            logs: "/tmp"
+        )
+        #expect(await harness.answers(device) == answers)
+    }
+}
