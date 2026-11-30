@@ -16,20 +16,20 @@ let package = Package(
     dependencies: [
         .package(url: "https://github.com/swiftlang/swift-syntax.git", exact: "604.0.0"),
         .package(url: "https://github.com/apple/swift-argument-parser.git", exact: "1.8.2"),
-        .package(url: "https://github.com/Aemi-Studio/aemi.git", revision: "4a09fe9f7d8a0d3d3b0b406456e842eb7064a654"),
-        .package(url: "https://github.com/g-cqd/AemiJSON.git", revision: "32d0bf127de787da81b3d606931556317dff5b1d"),
+        .package(url: "https://github.com/g-cqd/Aemi.git", revision: "3086356640a9d5128a5fb460058c84c8ef1e7530"),
+        .package(url: "https://github.com/g-cqd/AemiJSON.git", revision: "b0a21e0f42ee2490931fa12fd0f8e2c78ed3e127"),
         // Tests match text with AemiRegex's linear-time engine, never Swift Regex (NoSwiftRegexTests).
-        .package(url: "https://github.com/g-cqd/AemiRegex.git", revision: "bf1bfe261c2d10642cfd87e2822797df45298a03"),
+        .package(url: "https://github.com/g-cqd/AemiRegex.git", revision: "40377392114d22be1af942a03b4fb8d235026363"),
         .package(
             url: "https://github.com/g-cqd/AemiProtobuf.git",
-            revision: "49a3d23c1811a5ca2fbe88f67b71c2e6f1c899dc"
+            revision: "e1d51a7d71c20f8440c4ccce7d687e8dee7ba8a7"
         ),
         .package(
             url: "https://github.com/g-cqd/AemiMCP.git",
-            revision: "7848d54354aca06e77d47b65b210a9599db522d4",
+            revision: "8c065dc00dcc47c0ae1047bc587845af11c7a894",
             traits: []
         ),
-        .package(url: "https://github.com/g-cqd/analyzerkit.git", revision: "fe2b8149a98d2d178d4c6180246ed5970942b97d"),
+        .package(url: "https://github.com/g-cqd/AnalyzerKit.git", revision: "aee136848623449d931c378d15bd4c3e3f4ac161"),
     ],
     targets: [
         .target(
@@ -38,22 +38,22 @@ let package = Package(
                 .product(name: "SwiftSyntax", package: "swift-syntax"),
                 .product(name: "SwiftParser", package: "swift-syntax"),
                 .product(name: "SwiftOperators", package: "swift-syntax"),
-                .product(name: "AemiKernel", package: "aemi"),
-                .product(name: "AemiFileSystem", package: "aemi"),
-                .product(name: "AemiIO", package: "aemi"),
-                .product(name: "AemiRuntime", package: "aemi"),
-                .product(name: "AemiMetrics", package: "aemi"),
-                .product(name: "AemiDigest", package: "aemi"),
+                .product(name: "AemiKernel", package: "Aemi"),
+                .product(name: "AemiFileSystem", package: "Aemi"),
+                .product(name: "AemiIO", package: "Aemi"),
+                .product(name: "AemiRuntime", package: "Aemi"),
+                .product(name: "AemiMetrics", package: "Aemi"),
+                .product(name: "AemiDigest", package: "Aemi"),
                 .product(name: "AemiJSON", package: "AemiJSON"),
                 .product(name: "AemiMCP", package: "AemiMCP"),
                 .product(name: "AemiProtobufCore", package: "AemiProtobuf"),
                 .product(name: "AemiProtobuf", package: "AemiProtobuf"),
-                .product(name: "SourceCorpus", package: "analyzerkit"),
-                .product(name: "ProjectModel", package: "analyzerkit"),
-                .product(name: "Suppression", package: "analyzerkit"),
-                .product(name: "ReportSupport", package: "analyzerkit"),
-                .product(name: "AnalyzerConfiguration", package: "analyzerkit"),
-                .product(name: "IndexStoreSupport", package: "analyzerkit"),
+                .product(name: "SourceCorpus", package: "AnalyzerKit"),
+                .product(name: "ProjectModel", package: "AnalyzerKit"),
+                .product(name: "Suppression", package: "AnalyzerKit"),
+                .product(name: "ReportSupport", package: "AnalyzerKit"),
+                .product(name: "AnalyzerConfiguration", package: "AnalyzerKit"),
+                .product(name: "IndexStoreSupport", package: "AnalyzerKit"),
                 .product(name: "SwiftIfConfig", package: "swift-syntax"),
             ],
             swiftSettings: strict
@@ -63,18 +63,18 @@ let package = Package(
             dependencies: [
                 "LitmusCore", .product(name: "ArgumentParser", package: "swift-argument-parser"),
                 .product(name: "AemiMCP", package: "AemiMCP"), .product(name: "AemiJSON", package: "AemiJSON"),
-                .product(name: "AnalyzerCLI", package: "analyzerkit"),
-                .product(name: "ReportSupport", package: "analyzerkit"),
+                .product(name: "AnalyzerCLI", package: "AnalyzerKit"),
+                .product(name: "ReportSupport", package: "AnalyzerKit"),
             ],
             swiftSettings: strict
         ),
         .testTarget(
             name: "LitmusCoreTests",
             dependencies: [
-                "LitmusCore", .product(name: "ProjectModel", package: "analyzerkit"),
+                "LitmusCore", .product(name: "ProjectModel", package: "AnalyzerKit"),
                 .product(name: "AemiMCP", package: "AemiMCP"), .product(name: "AemiJSON", package: "AemiJSON"),
-                .product(name: "SourceCorpus", package: "analyzerkit"),
-                .product(name: "ReportSupport", package: "analyzerkit"), .product(name: "AemiRuntime", package: "aemi"),
+                .product(name: "SourceCorpus", package: "AnalyzerKit"),
+                .product(name: "ReportSupport", package: "AnalyzerKit"), .product(name: "AemiRuntime", package: "Aemi"),
                 .product(name: "AemiRegex", package: "AemiRegex"),
             ],
             swiftSettings: strict
