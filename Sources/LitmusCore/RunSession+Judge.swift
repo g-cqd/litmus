@@ -245,6 +245,7 @@ extension RunSession {
             used += 1
         }
         judge.testCounts = counts
+        if let durations = nightly.testNanoseconds { judge.testDurations = durations }
         artifact.notes.append(
             "per-test reach from \(options.reachFrom ?? "the nightly run") used for \(used) of \(toRun.count) "
                 + "mutants (\(changed) with a changed key; the rest not reached by any test alone)"

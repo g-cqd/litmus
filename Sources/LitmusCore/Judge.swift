@@ -38,6 +38,10 @@ struct Judge: Sendable {
     /// Each test's counts when it ran alone (with per-test reach): what a run of selected tests must pass.
     var testCounts: [String: TestCounts] = [:]
 
+    /// Each test's recorded duration from the control run (nanoseconds), used to run the fastest reaching test first
+    /// so fail-fast kills stop sooner without changing which tests run (FaMT-style prioritization).
+    var testDurations: [String: Int64] = [:]
+
     /// Test modules quarantined for failing unmutated (`--skip-failing-targets`): never run.
     var quarantined: Set<String> = []
 
@@ -50,11 +54,17 @@ struct Judge: Sendable {
     /// when not known; `covering[site.id]` is `C m`. `Narrowing.narrowed_exact` needs `reaching ⊆ U ⊆ C`: units of other targets are
     /// dropped where reach is recorded (`collectReach`), and a mutant reached outside any test has no units.
     // @fc:proof realizes lean:Litmus.Narrowing.killedNarrowed
+    /// The reaching tests for `site`, ordered by ascending recorded duration (ties broken lexicographically): fastest
+    /// first so a fail-fast run kills sooner, while staying deterministic and running the exact same set.
     func selected(_ site: Mutation) -> [String]? {
         guard harness.selectsTests, let tests = reach[site.id], !tests.isEmpty,
             tests.allSatisfy({ testCounts[$0] != nil })
         else { return nil }
-        return tests.sorted()
+        return tests.sorted { lhs, rhs in
+            let ld = testDurations[lhs] ?? Int64.max
+            let rd = testDurations[rhs] ?? Int64.max
+            return ld != rd ? ld < rd : lhs < rhs
+        }
     }
 
     /// The counts a passing run of `site` must have: its reaching tests', its selected modules', or the baseline's.

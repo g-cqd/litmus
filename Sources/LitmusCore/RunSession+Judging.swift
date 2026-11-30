@@ -137,6 +137,7 @@ extension RunSession {
             }
             if !tests.isEmpty { judge.reach[site.id] = tests }
         }
+        judge.testDurations.merge(durations) { existing, newer in max(existing, newer) }
         if judge.harness.recordsPerTestReach, !control.result.perTestCounts.isEmpty {
             // The counts select the tests (`Judge.selected`): merged before the selections are controlled.
             judge.testCounts.merge(perTestCounts) { _, new in new }

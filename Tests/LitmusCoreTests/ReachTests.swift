@@ -103,6 +103,18 @@ import Testing
         #expect(harness.requests.withLock { $0.map(\.onlySwiftTesting) } == [["M.also()", "M.reaches()"]])
     }
 
+    @Test func `reaching tests are ordered fastest first by recorded duration, ties lexicographically`() async throws {
+        let harness = ScriptedHarness { _ in Self.result(.passed, passed: 3) }
+        var judge = try judge(harness)
+        judge.testDurations = ["M.reaches()": 5_000_000, "M.also()": 40_000_000]
+        #expect(judge.selected(site) == ["M.reaches()", "M.also()"])
+        // Ties fall back to lexicographical order, and unknown durations come last.
+        judge.testDurations = ["M.reaches()": 10_000_000, "M.also()": 10_000_000]
+        #expect(judge.selected(site) == ["M.also()", "M.reaches()"])
+        judge.testDurations = ["M.reaches()": 10_000_000]
+        #expect(judge.selected(site) == ["M.reaches()", "M.also()"])
+    }
+
     @Test func `a failing reaching test is a kill without confirmation reruns`() async throws {
         let harness = ScriptedHarness { _ in Self.result(.failed, failing: ["M.reaches()"]) }
         let judge = try judge(harness)
