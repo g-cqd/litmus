@@ -132,7 +132,7 @@ extension SchemaWriter {
                 }
                 """
         }
-        var text = """
+        let text = """
             // litmus: generated mutation schema; this copy is never written back to the source tree
             #if hasFeature(StrictMemorySafety)
             \(helperBlock(strict: true))
@@ -149,19 +149,19 @@ extension SchemaWriter {
                 \(symbol)_tracker.record(id, directory: \(symbol)_dir)
                 return true
             }
+            nonisolated private let \(symbol)_active: Swift.UInt64? = \(symbol).isEmpty ? nil : Swift.UInt64(\(symbol), radix: 16)
+            /// Whether mutant `id` (shared-control slot `slot`) is active. One declaration per file, whatever its mutants:
+            /// see `SchemaWriter.Switches`. `@usableFromInline` so that a mutant inside `@inlinable` code can call it.
+            @usableFromInline nonisolated internal func \(symbol)_check(_ id: Swift.UInt64, _ slot: Swift.Int) -> Swift.Bool {
+                if \(symbol)_tracks {
+                    let digits = Swift.String(id, radix: 16)
+                    _ = \(symbol)_reach(Swift.String(repeating: "0", count: 16 - digits.count) + digits)
+                }
+                if let page = \(symbol)_page { return page.check(id, slot) }
+                return \(symbol)_active == id
+            }
 
             """
-        for (id, slot) in switches {
-            text += """
-                nonisolated private let \(symbol)_on_\(id): Swift.Bool = \(symbol) == "\(id)"
-                @usableFromInline nonisolated internal var \(symbol)_\(id): Swift.Bool {
-                    if \(symbol)_tracks { _ = \(symbol)_reach("\(id)") }
-                    if let page = \(symbol)_page { return page.check(0x\(id), \(slot)) }
-                    return \(symbol)_on_\(id)
-                }
-
-                """
-        }
         return text
     }
 }

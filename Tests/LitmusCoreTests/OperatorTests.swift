@@ -95,7 +95,13 @@ private func sites(_ source: String, _ operators: Set<MutationOperator> = everyt
     let schema = try SchemaWriter.schema(source, mutations: batch)
     #expect(schema.text.contains("{ if !__litmus_"))
     #expect(!schema.text.contains("? ()"))
-    for site in found { #expect(schema.text.contains("_\(site.id) { \(site.original) }")) }
+    for site in found {
+        #expect(
+            schema.text.contains(
+                "_check(0x\(site.id), \(SharedControlLayout.slots(for: batch)[site.id] ?? -1)) { \(site.original) }"
+            )
+        )
+    }
 }
 
 @Test func `suppression directives name the new rules`() async throws {
@@ -355,7 +361,7 @@ func `remove-call records skipped SwiftUI view-builder leaf elements and remove-
     let schema = try SchemaWriter.schema(source, mutations: withViewRemoval.sites)
     for site in withViewRemoval.sites {
         #expect(schema.text.contains("if !__litmus_"))
-        #expect(schema.text.contains("_\(site.id) { \(site.original) }"))
+        #expect(schema.text.contains("_check(0x\(site.id), ") && schema.text.contains(") { \(site.original) }"))
     }
 }
 

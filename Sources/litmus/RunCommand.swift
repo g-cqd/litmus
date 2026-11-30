@@ -19,6 +19,11 @@ struct Run: AsyncParsableCommand {
     @Option(help: "Build deadline in seconds, 1...86400.") var buildTimeout: Int = 900
     @Option(help: "Upper bound of the per-suite deadline in seconds; the deadline derives from the baseline.")
     var timeout: Int = 300
+    @Option(
+        help:
+            "Deadline of a run of the unmodified suite in seconds, 1...86400: its first run on new simulators can take several times a warm one."
+    )
+    var baselineTimeout: Int = 1800
 
     @Option(help: "Deadline = baseline duration × this factor + 2 s (at least 3 s, at most --timeout).")
     var timeoutFactor: Int = 4

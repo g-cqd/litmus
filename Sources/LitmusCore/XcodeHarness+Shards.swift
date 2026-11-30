@@ -57,33 +57,51 @@ extension XcodeHarness {
                 try? FileManager.default.removeItem(atPath: pair.temporary)
             }
         }
-        let results = try await withThrowingTaskGroup(of: (Int, TestRunResult).self) { group in
-            for (index, targets) in shards.enumerated() {
-                var named = request
-                named.name = "\(request.name)-shard-\(index)"
-                named.onlyModules = targets
-                named.coverageDirectory = directories[index].coverage
-                named.temporaryDirectory = directories[index].temporary
-                let shard = named
-                group.addTask { (index, try await self.runOnDevice(shard, fleet: fleet)) }
+        /// The groups at `indices`, each on a free device, by index.
+        func runGroups(_ indices: [Int], suffix: String) async throws -> [Int: TestRunResult] {
+            try await withThrowingTaskGroup(of: (Int, TestRunResult).self) { group in
+                for index in indices {
+                    var named = request
+                    named.name = "\(request.name)-shard-\(index)\(suffix)"
+                    named.onlyModules = shards[index]
+                    named.coverageDirectory = directories[index].coverage
+                    named.temporaryDirectory = directories[index].temporary
+                    let shard = named
+                    group.addTask { (index, try await self.runOnDevice(shard, fleet: fleet)) }
+                }
+                var collected: [Int: TestRunResult] = [:]
+                for try await (index, result) in group { collected[index] = result }
+                return collected
             }
-            var collected: [(Int, TestRunResult)] = []
-            for try await pair in group { collected.append(pair) }
-            return collected.sorted { $0.0 < $1.0 }.map(\.1)
         }
-        let merged = Self.merge(results)
-        if merged.outcome == .passed {
-            Self.recordDurations(merged, into: artifacts)
-            return merged
+        var results = try await runGroups(Array(shards.indices), suffix: "")
+        func merged() -> TestRunResult { Self.merge(shards.indices.compactMap { results[$0] }) }
+        var evidence = merged().evidence
+        // A group that did not pass while another did is run once more alone, on a device of its own: a flaky test or a
+        // test host that crashed once passes then, and the groups that passed stand.
+        let failed = shards.indices.filter { results[$0]?.outcome != .passed }
+        if !failed.isEmpty, failed.count < shards.count {
+            let retried = try await runGroups(failed, suffix: "-retry")
+            evidence += retried.values.flatMap(\.evidence)
+            if retried.values.allSatisfy({ $0.outcome == .passed }) {
+                results.merge(retried) { _, retry in retry }
+                var result = merged()
+                result.evidence = evidence
+                Self.recordDurations(result, into: artifacts)
+                return result
+            }
+        } else if failed.isEmpty {
+            Self.recordDurations(merged(), into: artifacts)
+            return merged()
         }
-        // A split run that does not pass is run once more whole, on one device, which decides: test targets can depend
-        // on one another through the simulator (a type an app declares, a file another target wrote). When the whole
-        // run passes, splitting is unsafe for this project, and stops for the rest of the run.
+        // A split run that still does not pass is run once more whole, on one device, which decides: test targets can
+        // depend on one another through the simulator (a type an app declares, a file another target wrote). When the
+        // whole run passes, splitting is unsafe for this project, and stops for the rest of the run.
         var whole = request
         whole.name = "\(request.name)-unsplit"
         var result = try await runOnDevice(whole, fleet: fleet)
         if result.outcome == .passed { await fleet.stopSplitting() }
-        result.evidence = merged.evidence + result.evidence
+        result.evidence = evidence + result.evidence
         return result
     }
 

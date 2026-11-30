@@ -18,6 +18,8 @@ let package = Package(
         .package(url: "https://github.com/apple/swift-argument-parser.git", exact: "1.8.2"),
         .package(url: "https://github.com/Aemi-Studio/aemi.git", revision: "7aca98cb8cccc833cbfd19f0fee50d29c69df163"),
         .package(url: "https://github.com/g-cqd/AemiJSON.git", revision: "4d3fd43b02889f186178801dc599fdb5615bc4ad"),
+        // Tests match text with AemiRegex's linear-time engine, never Swift Regex (NoSwiftRegexTests).
+        .package(url: "https://github.com/g-cqd/AemiRegex.git", revision: "8ab37203ae3d2155c0a5543508365042dfe20d4b"),
         .package(
             url: "https://github.com/g-cqd/AemiProtobuf.git",
             revision: "efc7459260bc2d201b4a51bcfc6fdb651ae2e698"
@@ -73,6 +75,7 @@ let package = Package(
                 .product(name: "AemiMCP", package: "AemiMCP"), .product(name: "AemiJSON", package: "AemiJSON"),
                 .product(name: "SourceCorpus", package: "analyzerkit"),
                 .product(name: "ReportSupport", package: "analyzerkit"), .product(name: "AemiRuntime", package: "aemi"),
+                .product(name: "AemiRegex", package: "AemiRegex"),
             ],
             swiftSettings: strict
         ),

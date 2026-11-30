@@ -1,3 +1,4 @@
+import AemiRegex
 import Foundation
 import Testing
 
@@ -135,11 +136,11 @@ func `xcresult rejects hostile counters before arithmetic`(counter: Int) throws 
 }
 
 @Test func `a filter pattern selects one test whether or not its identifier carries a location`() throws {
-    let pattern = try Regex(filterPattern(for: "Mod.`drain`()"))
-    #expect("Mod.`drain`()".contains(pattern))
-    #expect("Mod.`drain`()/F.swift:3:2".contains(pattern))
-    #expect(!"Mod.`drain`()x".contains(pattern))
-    #expect(!"Other.Mod.`drain`()".contains(pattern))
+    let pattern = try Pattern(filterPattern(for: "Mod.`drain`()"))
+    #expect(pattern.isMatch(in: "Mod.`drain`()"))
+    #expect(pattern.isMatch(in: "Mod.`drain`()/F.swift:3:2"))
+    #expect(!pattern.isMatch(in: "Mod.`drain`()x"))
+    #expect(!pattern.isMatch(in: "Other.Mod.`drain`()"))
 }
 
 @Test func `Swift Testing counts come from the event stream, functions only`() throws {

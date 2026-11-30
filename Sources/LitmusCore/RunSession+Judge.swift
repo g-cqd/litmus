@@ -31,7 +31,7 @@ extension RunSession {
         let probe = try await run.judge.execute(
             name: "baseline-repetitions",
             activeID: "",
-            deadline: options.timeoutCap,
+            deadline: options.baselineTimeout,
             repetitions: options.baselineRepetitions
         )
         let flaky = probe.result.failingTests
@@ -60,7 +60,7 @@ extension RunSession {
         let execution = try await withoutFlaky.execute(
             name: "baseline-without-flaky",
             activeID: "",
-            deadline: options.timeoutCap,
+            deadline: options.baselineTimeout,
             collectPerTestReach: singlePassReach
         )
         guard execution.result.outcome == .passed, let counts = execution.result.counts, counts.passed > 0 else {

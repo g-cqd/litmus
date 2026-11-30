@@ -23,6 +23,7 @@ extension Run {
         options.batchSize = batchSize
         options.buildTimeout = buildTimeout
         options.timeoutCap = timeout
+        options.baselineTimeout = baselineTimeout
         options.timeoutFactor = timeoutFactor
         options.jobs = jobs
         options.harness = selection

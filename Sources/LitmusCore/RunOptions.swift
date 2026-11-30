@@ -55,6 +55,9 @@ public struct RunOptions: Sendable {
     public var buildTimeout = 900
     /// Upper bound of the per-suite deadline, in seconds; the deadline itself derives from the baseline.
     public var timeoutCap = 300
+    /// Deadline of a run of the unmodified suite (the baseline, its retries and reruns), in seconds: nothing is
+    /// measured yet, and a first run on new simulators or a cold host app can take several times a warm one.
+    public var baselineTimeout = 1800
     /// Deadline = max(`minimumTimeout`, baseline × `timeoutFactor` + 2 s), at most `timeoutCap`.
     public var timeoutFactor = 4
     public var minimumTimeout = 3
@@ -154,6 +157,7 @@ public struct RunOptions: Sendable {
 
     func validate() throws {
         guard (1...1024).contains(batchSize), (1...86_400).contains(buildTimeout), (1...86_400).contains(timeoutCap),
+            (1...86_400).contains(baselineTimeout),
             (1...100).contains(timeoutFactor), (1...86_400).contains(minimumTimeout), minimumTimeout <= timeoutCap,
             (1...256).contains(jobs), (1...16).contains(simulators), (0...1_048_576).contains(memoryLimitMiB),
             (1...100).contains(baselineRepetitions),

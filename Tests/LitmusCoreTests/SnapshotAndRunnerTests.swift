@@ -1,3 +1,4 @@
+import AemiRegex
 import Foundation
 import ProjectModel
 import ReportSupport
@@ -53,6 +54,8 @@ private func fixture(_ source: String = "public func choice(_ value: Bool) -> In
 
 /// Simulates SwiftPM: builds fail when a poisoned replacement is present, tests write xUnit and activation markers.
 private final class FakeExecutor: ProcessExecutor {
+    /// A site of an installed schema asking whether its mutant is active.
+    static let checkCall = try! Pattern(#"_check\(0x([0-9a-f]{16}),"#)
     enum Active: Sendable { case fail, pass, crash, hang }
     struct Config: Sendable {
         var failsBaseline = false
@@ -171,8 +174,10 @@ private final class FakeExecutor: ProcessExecutor {
         {
             for path in sources(directory) {
                 let text = try String(contentsOfFile: path, encoding: .utf8)
-                for match in text.matches(of: /_reach\("([0-9a-f]{16})"\)/) {
-                    FileManager.default.createFile(atPath: markers + "/" + match.1, contents: nil)
+                // Every site the schema installs asks `<symbol>_check(0x<id>, <slot>)`: a reached mutant, here.
+                for match in Self.checkCall.matches(in: text) {
+                    guard let id = match.range(ofGroup: 1, in: text) else { continue }
+                    FileManager.default.createFile(atPath: markers + "/" + text[id], contents: nil)
                 }
             }
         }
@@ -1317,15 +1322,22 @@ func `run preserves skipped view-builder counts from clonePlan into RunArtifact 
     )
 }
 
+private let activeKey = try! Pattern(#"_env\("(LITMUS_ACTIVE_ID(?:_[0-9a-f]{8})?)"\)"#)
+private let coverageKey = try! Pattern(#"_env\("(LITMUS_COVERAGE_DIR(?:_[0-9a-f]{8})?)"\)"#)
+
+/// The first capture group of `pattern`'s first match in `text`.
+private func firstGroup(_ pattern: Pattern, in text: String) -> String? {
+    pattern.firstMatch(in: text).flatMap { $0.range(ofGroup: 1, in: text) }.map { String(text[$0]) }
+}
+
 /// The variable names the schemas in `paths` read: the activation and the marker directory.
 private func schemaKeys(_ paths: [String]) -> (active: String?, coverage: String?) {
     var active: String?
     var coverage: String?
     for path in paths {
         guard let text = try? String(contentsOfFile: path, encoding: .utf8) else { continue }
-        active = active ?? text.firstMatch(of: /_env\("(LITMUS_ACTIVE_ID(?:_[0-9a-f]{8})?)"\)/).map { String($0.1) }
-        coverage =
-            coverage ?? text.firstMatch(of: /_env\("(LITMUS_COVERAGE_DIR(?:_[0-9a-f]{8})?)"\)/).map { String($0.1) }
+        active = active ?? firstGroup(activeKey, in: text)
+        coverage = coverage ?? firstGroup(coverageKey, in: text)
     }
     return (active, coverage)
 }

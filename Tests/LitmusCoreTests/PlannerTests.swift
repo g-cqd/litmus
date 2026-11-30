@@ -92,8 +92,10 @@ import Testing
     let sites = try MutationPlanner.mutations(in: source, path: "Sources/F.swift")
     let site = try #require(sites.first)
     let schema = try SchemaWriter.schema(source, mutations: [site])
-    #expect(schema.text.contains("@usableFromInline nonisolated internal var __litmus_"))
-    #expect(schema.text.contains("_on_\(site.id): Swift.Bool = "))
+    // One check function per file, reachable from inlinable code and default arguments; the site passes its id.
+    #expect(schema.text.contains("@usableFromInline nonisolated internal func __litmus_"))
+    #expect(schema.text.contains("_check(0x\(site.id), "))
+    #expect(!schema.text.contains("_on_\(site.id)"))
     #expect(schema.text.contains("LITMUS_COVERAGE_DIR"))
     #expect(!schema.text.contains("import Foundation"))
     #expect(schema.lines[site.id] == 2...2)
@@ -103,7 +105,7 @@ import Testing
     let source = "import Foundation\nlet x = CommandLine.arguments.count > 1\nprint(x ? 1 : 2)\n"
     let sites = try MutationPlanner.mutations(in: source, path: "Sources/Tool/main.swift")
     let schema = try SchemaWriter.schema(source, mutations: sites)
-    let declaration = try #require(schema.text.range(of: "@usableFromInline nonisolated internal var"))
+    let declaration = try #require(schema.text.range(of: "@usableFromInline nonisolated internal func"))
     let use = try #require(schema.text.range(of: "print("))
     #expect(declaration.lowerBound < use.lowerBound)
     #expect(schema.text.components(separatedBy: "import Foundation").count == 2)

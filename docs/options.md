@@ -123,6 +123,7 @@ Build and test mutants in an owned snapshot. Executes trusted project code.
 | `--batch-size <batch-size>` | `256` | Maximum sites per schema build, 1...1024. |
 | `--build-timeout <build-timeout>` | `900` | Build deadline in seconds, 1...86400. |
 | `--timeout <timeout>` | `300` | Upper bound of the per-suite deadline in seconds; the deadline derives from the baseline. |
+| `--baseline-timeout <baseline-timeout>` | `1800` | Deadline of a run of the unmodified suite in seconds, 1...86400: its first run on new simulators can take several times a warm one. |
 | `--timeout-factor <timeout-factor>` | `4` | Deadline = baseline duration × this factor + 2 s (at least 3 s, at most --timeout). |
 | `--jobs <jobs>` | `CPUs − 1` | Mutants tested at once; Xcode and `swift test` run one. |
 | `--harness <harness>` | `automatic` | How tests run: automatic, swift-test (host packages, one worker) or xcodebuild (Xcode projects). automatic picks direct bundles for host packages and, for an Xcode project on a simulator, Litmus's simulator helper, falling back to xcodebuild when the helper cannot pass the unmodified suite. xcodebuild forces xcodebuild from the start (as --no-simulator-helper), for apps whose tests need their host app launched. |

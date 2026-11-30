@@ -153,7 +153,7 @@ extension RunSession {
         let execution = try await judge.execute(
             name: "baseline",
             activeID: "",
-            deadline: options.timeoutCap,
+            deadline: options.baselineTimeout,
             collectPerTestReach: singlePassReach
         )
         var run = BaselineRun(
@@ -219,7 +219,7 @@ extension RunSession {
             run.execution = try await run.judge.execute(
                 name: "baseline-quarantine-\(attempt)",
                 activeID: "",
-                deadline: options.timeoutCap,
+                deadline: options.baselineTimeout,
                 collectPerTestReach: singlePassReach
             )
         }
@@ -232,7 +232,7 @@ extension RunSession {
         let retry = try await helperJudge.execute(
             name: "baseline-helper-quarantined",
             activeID: "",
-            deadline: options.timeoutCap,
+            deadline: options.baselineTimeout,
             collectPerTestReach: singlePassReach
         )
         guard retry.result.outcome == .passed, (retry.result.counts?.passed ?? 0) > 0 else { return }
@@ -339,7 +339,7 @@ extension RunSession {
         run.execution = try await run.judge.execute(
             name: name,
             activeID: "",
-            deadline: options.timeoutCap,
+            deadline: options.baselineTimeout,
             collectPerTestReach: run.collectsReach && run.harness.recordsPerTestReach
         )
         run.suiteCPU = ChildUsage.cpuSeconds() - usageBefore

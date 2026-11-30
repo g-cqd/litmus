@@ -2,11 +2,21 @@ internal import Foundation
 internal import SwiftSyntax
 
 extension SchemaWriter {
+    /// How a mutated site asks whether its mutant is active: one call of the file's check function, with the mutant's
+    /// id and shared-control slot as arguments. The declarations a schema adds are then the same whichever mutants it
+    /// holds, and a build that installs another set of mutants in the same files changes function bodies only, which
+    /// the modules that import this one do not recompile for.
+    struct Switches {
+        let symbol: String
+        let slots: [String: Int]
+        func on(_ id: String) -> String { "\(symbol)_check(0x\(id), \(slots[id, default: 0]))" }
+    }
+
     static func renderNodes(
         range: Range<Int>,
         children: [RegionNode],
         bytes: [UInt8],
-        symbol: String,
+        switches: Switches,
         into output: inout [UInt8],
         ranges: inout [String: Range<Int>],
         branchBytes: inout [String: Range<Int>]
@@ -17,7 +27,7 @@ extension SchemaWriter {
             renderSwitch(
                 child,
                 bytes: bytes,
-                symbol: symbol,
+                switches: switches,
                 into: &output,
                 ranges: &ranges,
                 branchBytes: &branchBytes
@@ -30,35 +40,39 @@ extension SchemaWriter {
     static func renderSwitch(
         _ node: RegionNode,
         bytes: [UInt8],
-        symbol: String,
+        switches: Switches,
         into output: inout [UInt8],
         ranges: inout [String: Range<Int>],
         branchBytes: inout [String: Range<Int>]
     ) {
         let first = node.mutations[0]
         let start = output.count
-        switch first.effectiveShape {
-        case .statement:
-            // A statement (or body) is skipped when its mutant is active: `if !m { original-with-inner-switches }`.
-            output.append(contentsOf: "if !\(symbol)_\(first.id) { ".utf8)
+        /// The original code of the node, with the switches of the nodes nested in it.
+        func renderInner() {
             renderNodes(
                 range: node.range,
                 children: node.children,
                 bytes: bytes,
-                symbol: symbol,
+                switches: switches,
                 into: &output,
                 ranges: &ranges,
                 branchBytes: &branchBytes
             )
+        }
+        switch first.effectiveShape {
+        case .statement:
+            // A statement (or body) is skipped when its mutant is active: `if !m { original-with-inner-switches }`.
+            output.append(contentsOf: "if !\(switches.on(first.id)) { ".utf8)
+            renderInner()
             output.append(contentsOf: " }".utf8)
             ranges[first.id] = start..<output.count
             branchBytes[first.id] = start..<output.count
         case .clause:
-            // A switch-case clause replacement already carries `\(Self.clauseGuardPlaceholder)` where `!\(symbol)_<id>`
+            // A switch-case clause replacement already carries `\(Self.clauseGuardPlaceholder)` where `!<check of id>`
             // goes.
             let expanded = first.replacement.replacingOccurrences(
                 of: Self.clauseGuardPlaceholder,
-                with: "!\(symbol)_\(first.id)"
+                with: "!\(switches.on(first.id))"
             )
             output.append(contentsOf: expanded.utf8)
             ranges[first.id] = start..<output.count
@@ -68,28 +82,20 @@ extension SchemaWriter {
             output.append(contentsOf: "(".utf8)
             for site in node.mutations {
                 let armStart = output.count
-                output.append(contentsOf: "\(symbol)_\(site.id) ? (".utf8)
+                output.append(contentsOf: "\(switches.on(site.id)) ? (".utf8)
                 output.append(contentsOf: site.replacement.utf8)
                 output.append(contentsOf: ") : ".utf8)
                 branchBytes[site.id] = armStart..<output.count
             }
             output.append(contentsOf: "(".utf8)
-            renderNodes(
-                range: node.range,
-                children: node.children,
-                bytes: bytes,
-                symbol: symbol,
-                into: &output,
-                ranges: &ranges,
-                branchBytes: &branchBytes
-            )
+            renderInner()
             output.append(contentsOf: "))".utf8)
             let end = output.count
             for site in node.mutations { ranges[site.id] = start..<end }
         }
     }
 
-    /// Placeholder token inside `remove-switch-case` replacements that `renderSwitch` expands to `!<symbol>_<id>`.
+    /// Placeholder token inside `remove-switch-case` replacements that `renderSwitch` expands to `!<check of id>`.
     public static let clauseGuardPlaceholder = "__LITMUS_CLAUSE_GUARD__"
 
     /// Mutants on the same byte range merged into one node, arranged as a containment forest.

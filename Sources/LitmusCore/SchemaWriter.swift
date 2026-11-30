@@ -118,7 +118,8 @@ public enum SchemaWriter {
             else { throw LitmusFailure("stale source or overlapping/invalid range for mutant \(site.id)") }
         }
         let forest = try RegionForest(mutations: sorted)
-        let symbol = "__litmus_" + fingerprint.prefix(16)
+        // From the path, not the content: the file's generated declarations keep their names across commits.
+        let symbol = "__litmus_" + Digest.sha256(Array(sorted[0].path.utf8)).prefix(16)
         guard !source.contains(symbol) else { throw LitmusFailure("generated symbol collides with source") }
         let tree = Parser.parse(source: source)
         let placement = Placement(tree: tree, path: sorted[0].path)
@@ -148,7 +149,10 @@ public enum SchemaWriter {
             range: placement.offset..<bytes.count,
             children: forest.roots,
             bytes: bytes,
-            symbol: symbol,
+            switches: Switches(
+                symbol: symbol,
+                slots: Dictionary(uniqueKeysWithValues: switches.map { ($0.id, $0.slot) })
+            ),
             into: &output,
             ranges: &ranges,
             branchBytes: &branchBytes
