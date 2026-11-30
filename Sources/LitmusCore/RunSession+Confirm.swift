@@ -13,7 +13,7 @@ extension RunSession {
         serial: inout [Judge.Pending],
         late: inout [Mutation]
     ) async throws {
-        let budgetEnd = self.budgetEnd
+        let stopRule = self.stopRule
         let uniqueTestSets = Array(Set(targeted.compactMap(Judge.confirmingTests))).sorted {
             $0.joined(separator: "\0") < $1.joined(separator: "\0")
         }
@@ -21,13 +21,13 @@ extension RunSession {
             uniqueTestSets,
             name: "\(name)-confirm-control",
             workers: workers,
-            until: budgetEnd
+            until: stopRule
         )
         try await forEachConcurrently(
             targeted,
             limit: workers,
             { pending -> (Judge.Pending, Judge.Decision?, Bool) in
-                if let budgetEnd, ContinuousClock.now >= budgetEnd { return (pending, nil, true) }
+                if stopRule.check() != nil { return (pending, nil, true) }
                 let decision = try await deciding.confirmTargeted(pending, verifiedControls: controls)
                 return (pending, decision, false)
             }
@@ -51,13 +51,13 @@ extension RunSession {
         workers: Int,
         late: inout [Mutation]
     ) async throws {
-        let budgetEnd = self.budgetEnd
+        let stopRule = self.stopRule
         var recheckReruns: [Judge.Pending] = []
         try await forEachConcurrently(
             narrowedSurvivors,
             limit: workers,
             { prior -> (Judge.Decision, Judge.Step?) in
-                if let budgetEnd, ContinuousClock.now >= budgetEnd { return (prior, nil) }
+                if stopRule.check() != nil { return (prior, nil) }
                 return (prior, try await fullJudge.first(prior.site))
             }
         ) { _, pair in
@@ -73,7 +73,7 @@ extension RunSession {
             }
         }
         for pending in recheckReruns {
-            if let budgetEnd, clock.now >= budgetEnd {
+            if stopRule.check() != nil {
                 late.append(pending.site)
                 continue
             }

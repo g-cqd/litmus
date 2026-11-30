@@ -147,6 +147,7 @@ Build and test mutants in an owned snapshot. Executes trusted project code.
 | `--per-test-reach/--no-per-test-reach` | `on; survivors are rechecked against every covering test unless --assume-independent-tests` | Narrow each mutant to the suites that reached it in the control run, Swift Testing or XCTest. |
 | `--assume-independent-tests` |  | May miss kills: do not rerun a survivor of a narrowed run against every covering test. Right when the tests do not depend on one another; saves a full covering run per survivor. The report lists it as a trade-off. |
 | `--budget <budget>` |  | Seconds after which no schema build or first run starts; what did not run is reported, exit 0. |
+| `--min-free-disk-mib <min-free-disk-mib>` | `4096` | No schema build or mutant run starts while the disk of the output, the source or the workspace has less free space than this, in MiB (0 checks nothing); what did not run is reported, exit 0. |
 | `--max-mutants <max-mutants>` |  | Run at most this many mutants, changed lines first; the rest are reported as not run. |
 | `--only-id <only-id>` |  | Run only this mutant (repeatable): its id, an id prefix of 8+ hex digits, or path:line[:operator]. Always executed, never reused. |
 | `--verify-accepted` |  | Run accepted mutants too, and report those a test now detects (their acceptance is stale). |

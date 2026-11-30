@@ -44,6 +44,7 @@ extension Run {
         }
         options.recheckSurvivors = !(assumeIndependentTests || deprecatedNoRecheckSurvivors)
         options.budgetSeconds = budget
+        options.minimumFreeDiskMiB = minFreeDiskMib
         options.maxMutants = maxMutants
         options.inactiveSchemaBaseline = !unmutatedBaseline
         options.resultStore = resultStore

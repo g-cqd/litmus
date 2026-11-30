@@ -40,12 +40,12 @@ extension RunSession {
         )
         while var group = queue.pending.popLast() {
             try Task.checkCancellation()
-            if let budgetEnd, clock.now + queue.lastBuild > budgetEnd {
-                // Not started: the next build would end past the budget (estimated by the last one).
+            // Not started: the next build would end past the budget (estimated by the last one), or the disk is short.
+            if let stop = stopRule.check(startingBy: clock.now + queue.lastBuild) {
                 try runner.untested(
                     group + queue.pending.flatMap { $0 },
-                    "the time budget (\(options.budgetSeconds ?? 0) s) ran out before its schema was built",
-                    stoppedBy: "time",
+                    "\(stop.reason) before its schema was built",
+                    stoppedBy: stop.kind,
                     into: &artifact,
                     sink
                 )

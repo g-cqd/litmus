@@ -143,6 +143,12 @@ struct Run: AsyncParsableCommand {
     @Option(help: "Seconds after which no schema build or first run starts; what did not run is reported, exit 0.")
     var budget: Int?
 
+    @Option(
+        help:
+            "No schema build or mutant run starts while the disk of the output, the source or the workspace has less free space than this, in MiB (0 checks nothing); what did not run is reported, exit 0."
+    )
+    var minFreeDiskMib: Int = 4096
+
     @Option(help: "Run at most this many mutants, changed lines first; the rest are reported as not run.")
     var maxMutants: Int?
 

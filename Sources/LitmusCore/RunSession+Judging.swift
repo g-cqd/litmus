@@ -160,7 +160,7 @@ extension RunSession {
     /// recheck of narrowed survivors. Each decision is journalled as it comes (aemi's `forEachConcurrently`): a crash
     /// of Litmus loses only the runs in flight.
     func decide(_ covered: [Mutation], judge: Judge, workers: Int, name: String) async throws {
-        let budgetEnd = self.budgetEnd
+        let stopRule = self.stopRule
         let deciding = judge
         var reruns: [Judge.Pending] = []
         // Narrowed survivors wait for `recheck` before being recorded.
@@ -170,7 +170,7 @@ extension RunSession {
             Self.longestFirst(covered, hints: durationHints),
             limit: workers,
             { site in
-                if let budgetEnd, ContinuousClock.now >= budgetEnd { return Judge.Step.notStarted(site) }
+                if stopRule.check() != nil { return Judge.Step.notStarted(site) }
                 return try await deciding.first(site)
             }
         ) { _, step in
@@ -193,7 +193,7 @@ extension RunSession {
             )
         }
         for pending in serialReruns {
-            if let budgetEnd, clock.now >= budgetEnd {
+            if stopRule.check() != nil {
                 late.append(pending.site)
                 continue
             }
@@ -204,11 +204,11 @@ extension RunSession {
             unnarrowed.reach = [:]
             try await recheck(narrowedSurvivors, judge: unnarrowed, workers: workers, late: &late)
         }
-        if !late.isEmpty {
+        if !late.isEmpty, let stop = stopRule.stop {
             try runner.untested(
                 late,
-                "the time budget (\(options.budgetSeconds ?? 0) s) ran out before it was decided",
-                stoppedBy: "time",
+                "\(stop.reason) before it was decided",
+                stoppedBy: stop.kind,
                 into: &artifact,
                 sink
             )

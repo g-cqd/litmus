@@ -27,6 +27,8 @@ final class RunSession<Executor: ProcessExecutor> {
     let counter = RunCounter()
 
     let budgetEnd: ContinuousClock.Instant?
+    /// When no more work may start: the time budget, or the disk floor.
+    let stopRule: StopRule
 
     var timings: [String: Double] = [:]
 
@@ -117,6 +119,14 @@ final class RunSession<Executor: ProcessExecutor> {
             try fm.createDirectory(atPath: directory, withIntermediateDirectories: true)
         }
         budgetEnd = options.budgetSeconds.map { now + .seconds($0) }
+        var watched = [output, root]
+        if case .persistent(let directory) = options.workspace { watched.append(SourcePath.canonical(directory)) }
+        stopRule = StopRule(
+            end: budgetEnd,
+            budgetSeconds: options.budgetSeconds,
+            floorBytes: Int64(options.minimumFreeDiskMiB) << 20,
+            paths: watched
+        )
     }
 
     func account(_ phase: String, since start: ContinuousClock.Instant) {

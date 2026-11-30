@@ -1409,3 +1409,15 @@ func `a batch failing outside the mutated code twice falls back to the unmutated
     #expect(result.results.map(\.verdict) == [.killed, .killed])
     #expect(result.policy?.baselineBuild == "unmutated (the first schema did not build)")
 }
+
+@Test(.timeLimit(.minutes(10)))
+func `a disk short of the floor stops before any build, and reports every mutant as not run`() async throws {
+    let executor = FakeExecutor()
+    // 1 TiB free: no disk has it.
+    let (result, base) = try await run(executor, source: twoSites) { $0.minimumFreeDiskMiB = 1_048_576 }
+    defer { try? FileManager.default.removeItem(at: base) }
+    #expect(result.results.map(\.verdict) == [.notRun, .notRun])
+    #expect(result.results.allSatisfy { $0.reason.contains("under the 1048576 MiB floor (--min-free-disk-mib)") })
+    #expect(result.budget?.stoppedBy == "disk")
+    #expect(executor.builds.withLock { $0 } == 0)
+}

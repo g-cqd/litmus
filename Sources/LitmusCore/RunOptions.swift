@@ -97,6 +97,9 @@ public struct RunOptions: Sendable {
     public var scope: ChangeScope?
     /// Stop starting schema builds and first runs after this many seconds; what did not run is reported as such.
     public var budgetSeconds: Int?
+    /// No more work starts while the disk of the output, the source or the workspace has less free space than this, in
+    /// MiB (``StopRule``); 0 checks nothing.
+    public var minimumFreeDiskMiB = 4096
     /// Run at most this many mutants (in plan order: changed lines first); the rest are reported as not run.
     public var maxMutants: Int?
     /// The first schema that builds is the baseline (its inactive run); false builds and tests the unmutated subject
@@ -162,7 +165,8 @@ public struct RunOptions: Sendable {
             (1...256).contains(jobs), (1...16).contains(simulators), (0...1_048_576).contains(memoryLimitMiB),
             (1...100).contains(baselineRepetitions),
             suiteWidth.map({ (1...256).contains($0) }) ?? true,
-            budgetSeconds.map({ (1...604_800).contains($0) }) ?? true, maxMutants.map({ $0 >= 1 }) ?? true,
+            budgetSeconds.map({ (1...604_800).contains($0) }) ?? true, (0...1_048_576).contains(minimumFreeDiskMiB),
+            maxMutants.map({ $0 >= 1 }) ?? true,
             (1...1_048_576).contains(storeLimitMiB)
         else {
             throw LitmusFailure(

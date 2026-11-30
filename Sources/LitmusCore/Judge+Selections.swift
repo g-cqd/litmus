@@ -36,7 +36,7 @@ extension Judge {
         name: String,
         workers: Int,
         counted: Bool = false,
-        until end: ContinuousClock.Instant? = nil
+        until stop: StopRule? = nil
     ) async throws -> Set<[String]> {
         var passing: Set<[String]> = []
         let controlling = self
@@ -44,7 +44,7 @@ extension Judge {
             Array(sets.enumerated()),
             limit: workers,
             { pair -> Bool in
-                if let end, ContinuousClock.now >= end { return false }
+                if stop?.check() != nil { return false }
                 let control = try await controlling.execute(
                     name: "\(name)-\(pair.offset)",
                     activeID: "",
