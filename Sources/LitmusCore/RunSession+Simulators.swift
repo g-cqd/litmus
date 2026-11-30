@@ -40,7 +40,9 @@ extension RunSession {
                     directory: output
                 )
             }
-        } else if !extraSimulators, device.isShutdown, bootTask == nil {
+        } else if !extraSimulators, options.simulatorHarness, device.isShutdown, bootTask == nil {
+            // Only the direct harness probes the destination; under `xcodebuild` alone it stays shut down: a booted
+            // simulator holds gigabytes of memory, and with a fleet the runs use the fleet's devices.
             let (executor, directory, udid) = (executor, root, device.udid)
             bootTask = Task {
                 try? await SimulatorPool.boot(executor, udid: udid, directory: directory, timeout: 300)
