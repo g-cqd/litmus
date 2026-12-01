@@ -1,3 +1,4 @@
+internal import AemiJSON
 internal import Foundation
 
 /// One available simulator, as `simctl list -j devices available` describes it.
@@ -36,7 +37,7 @@ public struct SimulatorInventory: Sendable, Equatable {
             let devices: [String: [Entry]]
         }
         let listing: Listing
-        do { listing = try JSONDecoder().decode(Listing.self, from: Data(json)) } catch {
+        do { listing = try AemiJSON.JSONDecoder().decode(Listing.self, from: json) } catch {
             throw LitmusFailure("simctl listing is not readable: \(error)")
         }
         var found: [SimulatorDevice] = []

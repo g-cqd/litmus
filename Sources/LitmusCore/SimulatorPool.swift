@@ -1,3 +1,4 @@
+internal import AemiJSON
 internal import Foundation
 
 /// Simulators made for one run, recorded in a registry outside the run so that a run killed without cleanup does not
@@ -144,7 +145,8 @@ public final class SimulatorPool<Executor: ProcessExecutor>: Sendable {
             guard let held = try? WorkspaceLock(path: entry + "/owner.lock") else { continue }  // owner alive
             defer { held.release() }
             guard let bytes = fm.contents(atPath: entry + "/ownership.json"),
-                let ownership = try? JSONDecoder().decode(Ownership.self, from: bytes), ownership.runID == run
+                let ownership = try? AemiJSON.JSONDecoder().decode(Ownership.self, from: [UInt8](bytes)),
+                ownership.runID == run
             else {
                 if run.hasPrefix(reusablePrefix) { continue }
                 try? fm.removeItem(atPath: entry)
@@ -273,7 +275,7 @@ public final class SimulatorPool<Executor: ProcessExecutor>: Sendable {
     }
 
     static func write(_ ownership: Ownership, in entry: String) throws {
-        let data = try JSONEncoder().encode(ownership)
+        let data = try AemiJSON.JSONEncoder().encode(ownership)
         try data.write(to: URL(fileURLWithPath: entry + "/ownership.json"), options: .atomic)
     }
 }

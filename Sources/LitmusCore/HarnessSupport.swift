@@ -6,11 +6,27 @@ func testName(_ identifier: String) -> String {
     return String(identifier[..<slash])
 }
 
+/// Escapes regex metacharacters without linking Foundation's `NSRegularExpression` / ICU.
+private func escapeRegexPattern(_ text: String) -> String {
+    var out = ""
+    out.reserveCapacity(text.count)
+    for ch in text {
+        switch ch {
+        case "\\", ".", "+", "*", "?", "[", "^", "]", "$", "(", ")", "{", "}", "=", "!", "<", ">", "|", ":", "-":
+            out.append("\\")
+            out.append(ch)
+        default:
+            out.append(ch)
+        }
+    }
+    return out
+}
+
 /// The `--filter` pattern selecting exactly one test: Swift Testing matches it against identifiers that may still
 /// carry `/File.swift:line:column`, so the pattern ends at a `/` or at the end, never at `$` alone (that matches
 /// nothing: exit 69, probed 2026-11-02).
 func filterPattern(for test: String) -> String {
-    "^" + NSRegularExpression.escapedPattern(for: test) + "(/|$)"
+    "^" + escapeRegexPattern(test) + "(/|$)"
 }
 
 /// Nanoseconds elapsed since `start` on the continuous clock.

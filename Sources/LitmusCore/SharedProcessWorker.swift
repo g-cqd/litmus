@@ -1,3 +1,4 @@
+internal import AemiJSON
 internal import Foundation
 internal import SourceCorpus
 internal import Synchronization
@@ -185,7 +186,7 @@ private struct SharedWorkerReply: Decodable {
 
     private func waitReady(timeout: Int) async -> Bool {
         guard case .line(let line) = await replies.next(timeout: timeout),
-            let ready = try? JSONDecoder().decode(SharedWorkerReady.self, from: line),
+            let ready = try? AemiJSON.JSONDecoder().decode(SharedWorkerReady.self, from: [UInt8](line)),
             ready.ready
         else { return false }
         let pid = ready.pid.flatMap(Int32.init(exactly:))
@@ -195,7 +196,9 @@ private struct SharedWorkerReply: Decodable {
 
     func run(_ configuration: SharedWorkerConfiguration, events: String, timeout: Int) async throws -> Run? {
         let start = ContinuousClock.now
-        let encoded = try JSONEncoder().encode(SharedWorkerCommand(configuration: configuration, events: events))
+        let encoded = try AemiJSON.JSONEncoder().encode(
+            SharedWorkerCommand(configuration: configuration, events: events)
+        )
         let payload = encoded + Data([0x0A])
         let wrote = mutable.withLock { m -> Bool in
             guard m.commands >= 0 else { return false }
@@ -213,7 +216,7 @@ private struct SharedWorkerReply: Decodable {
         }
         guard wrote else { return nil }
         guard case .line(let line) = await replies.next(timeout: timeout),
-            let reply = try? JSONDecoder().decode(SharedWorkerReply.self, from: line)
+            let reply = try? AemiJSON.JSONDecoder().decode(SharedWorkerReply.self, from: [UInt8](line))
         else {
             terminate()
             return nil

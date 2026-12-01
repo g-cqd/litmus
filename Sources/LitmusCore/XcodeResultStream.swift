@@ -1,3 +1,4 @@
+internal import AemiJSON
 internal import Foundation
 
 /// The JSON lines `xcodebuild -resultStreamPath` writes while tests run. The format is Xcode's own and not documented,
@@ -54,10 +55,20 @@ enum XcodeResultStream {
     /// (`test://com.apple.xcode/<container>/<Target>/<Suite>/<test>?args=…`); nil when the line has another shape.
     /// A suite, not the test: it is what `-only-testing` takes reliably for XCTest and Swift Testing alike, whatever a
     /// test's name or arguments.
+    private struct StreamLine: Decodable {
+        struct Payload: Decodable {
+            struct Test: Decodable {
+                struct IdentifierURL: Decodable { let _value: String? }
+                let identifierURL: IdentifierURL?
+            }
+            let test: Test?
+        }
+        let structuredPayload: Payload?
+    }
+
     static func suite(of line: [UInt8]) -> String? {
-        guard let object = try? JSONSerialization.jsonObject(with: Data(line)) as? [String: Any],
-            let payload = object["structuredPayload"] as? [String: Any], let test = payload["test"] as? [String: Any],
-            let url = (test["identifierURL"] as? [String: Any])?["_value"] as? String,
+        guard let parsed = try? AemiJSON.JSONDecoder().decode(StreamLine.self, from: line),
+            let url = parsed.structuredPayload?.test?.identifierURL?._value,
             url.hasPrefix("test://")
         else { return nil }
         return suite(identifierURL: url)

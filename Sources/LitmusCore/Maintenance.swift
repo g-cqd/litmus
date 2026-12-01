@@ -1,3 +1,4 @@
+internal import AemiJSON
 internal import Foundation
 
 /// `litmus clean`: what interrupted or finished runs leave behind, removed without touching anything Litmus did not
@@ -112,7 +113,7 @@ extension SimulatorPool {
                 continue
             }
             guard let bytes = fm.contents(atPath: entry + "/ownership.json"),
-                let ownership = try? JSONDecoder().decode(Ownership.self, from: bytes)
+                let ownership = try? AemiJSON.JSONDecoder().decode(Ownership.self, from: [UInt8](bytes))
             else { continue }
             names.formUnion(ownership.names)
         }

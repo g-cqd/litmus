@@ -1,3 +1,4 @@
+internal import AemiJSON
 internal import Foundation
 
 #if canImport(FoundationXML)
@@ -156,17 +157,23 @@ extension TestEvidence {
     /// that reached it, and the mutants reached where no test of the run's targets was running (launch, a detached
     /// task, another thread, an unknown scope). A line that is not a reach record is ignored; a mutant in `outside`
     /// is not narrowed, whatever else reached it.
+    private struct ProbeRecord: Decodable {
+        let litmusReach: String?
+        let test: String?
+    }
+
     static func probeTrace(
         _ bytes: [UInt8],
         targets: TestTargetNames
     ) -> (byMutant: [String: Set<String>], outside: Set<String>) {
         var byMutant: [String: Set<String>] = [:]
         var outside: Set<String> = []
+        let decoder = AemiJSON.JSONDecoder()
         for line in bytes.split(separator: UInt8(ascii: "\n")) where !line.isEmpty {
-            guard let object = try? JSONSerialization.jsonObject(with: Data(line)) as? [String: Any],
-                let id = object["litmusReach"] as? String, id.count == 16, id.allSatisfy(\.isHexDigit)
+            guard let record = try? decoder.decode(ProbeRecord.self, from: Array(line)),
+                let id = record.litmusReach, id.count == 16, id.allSatisfy(\.isHexDigit)
             else { continue }
-            if let record = object["test"] as? String, let unit = XcodeTestProbe.unit(record, targets: targets) {
+            if let test = record.test, let unit = XcodeTestProbe.unit(test, targets: targets) {
                 byMutant[id, default: []].insert(unit)
             } else {
                 outside.insert(id)
