@@ -3,6 +3,7 @@
 Release history for `litmus`. Each release has a structured note in [`release-notes/`](release-notes/),
 which is also the body of its GitHub release.
 
+- [`v1.5.0`](release-notes/v1.5.0.md) (2026-12-01) — FaMT fastest-first reach ordering, session-wide verified selection-control reuse, full `AemiJSON`, zero `NSRegularExpression`, `AnalyzerKit` v0.8.0.
 - [`v1.4.14`](release-notes/v1.4.14.md) (2026-11-30) — Builds after the first recompile only the mutated module, not every module that imports it; a full disk stops a run cleanly; Litmus no longer boots, reboots or indexes what it does not need.
 - [`v1.4.13`](release-notes/v1.4.13.md) (2026-11-29) — The split baseline installs the project's apps on every simulator before running tests there, and falls back to one unsplit run when it does not pass.
 - [`v1.4.12`](release-notes/v1.4.12.md) (2026-11-29) — A schema build that fails outside the mutated code is built once more before Litmus splits the batch.
