@@ -72,6 +72,7 @@ Discover syntax mutation candidates without building or executing project code.
 | `--operator-tier <operator-tier>` |  | Operator tier to mutate: stable (default), standard (adds comparisons, booleans, arithmetic, ranges, negation, nil-coalescing) or experimental (adds call removal). UI and extended operators require --operators. |
 | `--fault-operators` |  | Include the fault-injection operators (remove-defer, remove-cleanup-call, weaken-capture, swap-async-order). |
 | `--ui-operators` |  | Include the SwiftUI UI-domain operators (remove-view-element, negate-disabled, remove-presentation, remove-view-action). |
+| `--subsumption <subsumption>` | `minimal` | Cross-operator equivalent-mutant subsumption: minimal (default; drops provably duplicate mutants) or none. |
 | `--diff <diff>` |  | Limit to the change in this unified diff (paths relative to --diff-root). |
 | `--diff-base <diff-base>` |  | Limit to the change from the merge base with this revision to the working tree (git; tracked files only). |
 | `--diff-root <diff-root>` | `the enclosing git work tree, else the root` | Directory the --diff paths are relative to. |
@@ -106,6 +107,7 @@ Build and test mutants in an owned snapshot. Executes trusted project code.
 | `--operator-tier <operator-tier>` |  | Operator tier to mutate: stable (default), standard (adds comparisons, booleans, arithmetic, ranges, negation, nil-coalescing) or experimental (adds call removal). UI and extended operators require --operators. |
 | `--fault-operators` |  | Include the fault-injection operators (remove-defer, remove-cleanup-call, weaken-capture, swap-async-order). |
 | `--ui-operators` |  | Include the SwiftUI UI-domain operators (remove-view-element, negate-disabled, remove-presentation, remove-view-action). |
+| `--subsumption <subsumption>` | `minimal` | Cross-operator equivalent-mutant subsumption: minimal (default; drops provably duplicate mutants) or none. |
 | `--diff <diff>` |  | Limit to the change in this unified diff (paths relative to --diff-root). |
 | `--diff-base <diff-base>` |  | Limit to the change from the merge base with this revision to the working tree (git; tracked files only). |
 | `--diff-root <diff-root>` | `the enclosing git work tree, else the root` | Directory the --diff paths are relative to. |
@@ -231,6 +233,7 @@ Count where candidate operators would apply (syntax only; sizes operators before
 | `--operator-tier <operator-tier>` |  | Operator tier to mutate: stable (default), standard (adds comparisons, booleans, arithmetic, ranges, negation, nil-coalescing) or experimental (adds call removal). UI and extended operators require --operators. |
 | `--fault-operators` |  | Include the fault-injection operators (remove-defer, remove-cleanup-call, weaken-capture, swap-async-order). |
 | `--ui-operators` |  | Include the SwiftUI UI-domain operators (remove-view-element, negate-disabled, remove-presentation, remove-view-action). |
+| `--subsumption <subsumption>` | `minimal` | Cross-operator equivalent-mutant subsumption: minimal (default; drops provably duplicate mutants) or none. |
 | `--format <format>` | `text` | json or text. |
 
 

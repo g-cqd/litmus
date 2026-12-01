@@ -101,18 +101,6 @@ public enum MutationPlanner {
         ).sites
     }
 
-    /// Drops `!(c)` mutants (`swap-ternary`, `negate-condition`) of a comparison `c` that `replace-relational`
-    /// already mutates: its replacements include the comparison's complement (`==` to `!=`, `<` to `>=`, …), which
-    /// behaves exactly as `!(c)`, so the second mutant would count one weakness twice.
-    static func withoutEquivalentNegations(_ sites: [Mutation]) -> [Mutation] {
-        let relational = Set(sites.filter { $0.operatorID == .replaceRelational }.map { [$0.start, $0.end] })
-        guard !relational.isEmpty else { return sites }
-        return sites.filter { site in
-            guard site.operatorID == .swapTernary || site.operatorID == .negateCondition else { return true }
-            return !(relational.contains([site.start, site.end]) && site.replacement == "!(\(site.original))")
-        }
-    }
-
     /// One mutant per edit: two operators that make the same replacement of the same span (`return-boundary` and
     /// `replace-nil-coalescing` both turn `a ?? ""` into `""`) are one mutant, kept under the lower tier's operator.
     static func withoutDuplicates(_ sites: [Mutation]) -> [Mutation] {
