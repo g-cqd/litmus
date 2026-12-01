@@ -3,6 +3,7 @@
 Release history for `litmus`. Each release has a structured note in [`release-notes/`](release-notes/),
 which is also the body of its GitHub release.
 
+- [`v1.5.2`](release-notes/v1.5.2.md) (2026-12-01) — Configurable static cross-operator mutant subsumption (`--subsumption minimal|none`, ~14% fewer redundant mutants); `AnalyzerKit` `v0.8.2` (`87ebb49`).
 - [`v1.5.1`](release-notes/v1.5.1.md) (2026-12-01) — Rebuild on `AnalyzerKit` v0.8.1 and the aligned Aemi ring (`Aemi` cc43d16, `AemiJSON` 6a621cb, `AemiProtobuf` 25b8feb, `AemiRegex` e6fc40d, `AemiMCP` 6f4693d).
 - [`v1.5.0`](release-notes/v1.5.0.md) (2026-12-01) — FaMT fastest-first reach ordering, session-wide verified selection-control reuse, full `AemiJSON`, zero `NSRegularExpression`, `AnalyzerKit` v0.8.0.
 - [`v1.4.14`](release-notes/v1.4.14.md) (2026-11-30) — Builds after the first recompile only the mutated module, not every module that imports it; a full disk stops a run cleanly; Litmus no longer boots, reboots or indexes what it does not need.
