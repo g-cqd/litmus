@@ -51,6 +51,19 @@ struct SubjectOptions: ParsableArguments {
             "Include the SwiftUI UI-domain operators (remove-view-element, negate-disabled, remove-presentation, remove-view-action)."
     )
     var uiOperators = false
+    @Option(
+        help:
+            "Static cross-operator mutant subsumption: minimal (default; drops provably equivalent cross-operator pairs) or none."
+    )
+    var subsumption: String = MutantSubsumption.minimal.rawValue
+
+    func resolvedSubsumption() throws -> MutantSubsumption {
+        guard let mode = MutantSubsumption(rawValue: subsumption) else {
+            throw ValidationError("subsumption must be none or minimal")
+        }
+        return mode
+    }
+
     /// The operators this run or plan mutates; `--operators` names them exactly, a tier includes every tier before it.
     func operatorSet() throws -> Set<MutationOperator> {
         do {

@@ -36,7 +36,8 @@ struct Plan: AsyncParsableCommand {
                 operators: try subject.operatorSet(),
                 aridCalls: try subject.resolvedAridCalls(),
                 excludeDeclarations: try subject.resolvedExcludeDeclarations(),
-                indexStorePath: subject.indexStorePath
+                indexStorePath: subject.indexStorePath,
+                subsumption: try subject.resolvedSubsumption()
             )
             if let accepted = try AcceptedMutants.load(
                 root: subject.absoluteRoot,

@@ -29,7 +29,7 @@ let package = Package(
             revision: "9cd54c16ff016e73fac8d1eb266edde847b36c4c",
             traits: []
         ),
-        .package(url: "https://github.com/g-cqd/AnalyzerKit.git", revision: "609fd228cd2330a768a2dea96afbcbf9b68f4e9c"),
+        .package(url: "https://github.com/g-cqd/AnalyzerKit.git", revision: "dd3f3b955bc39db43be030050ca46e9cd77db5f4"),
     ],
     targets: [
         .target(

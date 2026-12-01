@@ -41,7 +41,8 @@ extension MutationPlanner {
         operators: Set<MutationOperator>,
         aridCalls: [String] = [],
         excludeDeclarations: [String] = [],
-        oracle: TypeOracle = .empty()
+        oracle: TypeOracle = .empty(),
+        subsumption: MutantSubsumption = .minimal
     ) -> MutationPlan {
         let relative = String(path.dropFirst(root.count + 1))
         func excludedFile(_ reason: String) -> MutationPlan {
@@ -80,7 +81,8 @@ extension MutationPlanner {
                 operators: operators,
                 aridCalls: aridCalls,
                 excludeDeclarations: excludeDeclarations,
-                oracle: oracle
+                oracle: oracle,
+                subsumption: subsumption
             )
             var active: [Mutation] = [], suppressed: [Mutation] = []
             var notes =

@@ -116,6 +116,8 @@ public struct RunOptions: Sendable {
     /// A nightly run whose flaky tests are reused (the probe is skipped) and whose per-test reach is used for the
     /// mutants whose reuse keys still match (`--reach-from`, t49).
     public var reachFrom: String?
+    /// Static cross-operator mutant subsumption (`--subsumption none|minimal`, default `.minimal`).
+    public var subsumption: MutantSubsumption = .minimal
     /// Run one shard of the plan (`--shard k/n`): whole module units, merged later with `litmus merge`.
     public var shard: ShardSelection?
     /// Run hostless Xcode test bundles on the simulator through Litmus's helper rather than `xcodebuild`.

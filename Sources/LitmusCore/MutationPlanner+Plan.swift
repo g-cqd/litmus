@@ -44,7 +44,8 @@ extension MutationPlanner {
         aridCalls: [String],
         excludeDeclarations: [String],
         indexedRoot: String,
-        indexStorePath: String?
+        indexStorePath: String?,
+        subsumption: MutantSubsumption = .minimal
     ) async throws -> MutationPlan {
         let wanted = include.isEmpty ? nil : PathFilter(include, root: root)
         var files: [String] = []
@@ -86,7 +87,8 @@ extension MutationPlanner {
                     operators: operators,
                     aridCalls: aridCalls,
                     excludeDeclarations: excludeDeclarations,
-                    oracle: oracle
+                    oracle: oracle,
+                    subsumption: subsumption
                 )
             }
         }

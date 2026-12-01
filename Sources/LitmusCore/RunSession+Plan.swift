@@ -38,7 +38,8 @@ extension RunSession {
             aridCalls: options.aridCalls,
             excludeDeclarations: options.excludeDeclarations,
             indexedRoot: root,
-            indexStorePath: options.indexStorePath
+            indexStorePath: options.indexStorePath,
+            subsumption: options.subsumption
         )
         account("plan", since: phase)
         var rooted = MutationPlan(

@@ -48,7 +48,8 @@ public enum MutationPlanner {
         operators: Set<MutationOperator> = MutationOperator.defaults,
         aridCalls: [String] = [],
         excludeDeclarations: [String] = [],
-        oracle: TypeOracle = .empty()
+        oracle: TypeOracle = .empty(),
+        subsumption: MutantSubsumption = .minimal
     ) throws -> Discovery {
         let parsed = Parser.parse(source: source)
         guard !parsed.hasError, !SyntaxDepth.exceeds(parsed, limit: 256) else {
@@ -67,10 +68,15 @@ public enum MutationPlanner {
         )
         let visitor = Sites(context)
         visitor.walk(tree)
+        let (subsumedSites, droppedCount) = applySubsumption(visitor.sites, mode: subsumption)
+        var skipped = visitor.skipped
+        if droppedCount > 0 {
+            skipped[Self.subsumedMutantReason, default: 0] += droppedCount
+        }
         return Discovery(
-            sites: ordered(withoutDuplicates(withoutEquivalentNegations(visitor.sites))),
+            sites: ordered(withoutDuplicates(subsumedSites)),
             excluded: visitor.excluded,
-            skipped: visitor.skipped
+            skipped: skipped
         )
     }
 
@@ -81,7 +87,8 @@ public enum MutationPlanner {
         operators: Set<MutationOperator> = MutationOperator.defaults,
         aridCalls: [String] = [],
         excludeDeclarations: [String] = [],
-        oracle: TypeOracle = .empty()
+        oracle: TypeOracle = .empty(),
+        subsumption: MutantSubsumption = .minimal
     ) throws -> [Mutation] {
         try discover(
             in: source,
@@ -89,7 +96,8 @@ public enum MutationPlanner {
             operators: operators,
             aridCalls: aridCalls,
             excludeDeclarations: excludeDeclarations,
-            oracle: oracle
+            oracle: oracle,
+            subsumption: subsumption
         ).sites
     }
 
@@ -137,7 +145,8 @@ public enum MutationPlanner {
         aridCalls: [String] = [],
         excludeDeclarations: [String] = [],
         indexedRoot: String? = nil,
-        indexStorePath: String? = nil
+        indexStorePath: String? = nil,
+        subsumption: MutantSubsumption = .minimal
     ) async throws -> MutationPlan {
         let root = SourcePath.canonical(root)
         let storeRoot = indexedRoot.map(SourcePath.canonical) ?? root
@@ -155,7 +164,8 @@ public enum MutationPlanner {
                 aridCalls: aridCalls,
                 excludeDeclarations: excludeDeclarations,
                 indexedRoot: storeRoot,
-                indexStorePath: indexStorePath
+                indexStorePath: indexStorePath,
+                subsumption: subsumption
             )
         }
         let discovery = SourceDiscovery.discover(under: root, isExcluded: filter.excludes)
@@ -188,7 +198,8 @@ public enum MutationPlanner {
                     operators: operators,
                     aridCalls: aridCalls,
                     excludeDeclarations: excludeDeclarations,
-                    oracle: oracle
+                    oracle: oracle,
+                    subsumption: subsumption
                 )
             }
         }
