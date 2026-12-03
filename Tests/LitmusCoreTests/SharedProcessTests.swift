@@ -65,10 +65,18 @@ import Testing
             let expected = Dictionary(uniqueKeysWithValues: isolated.results.map { ($0.mutation.id, $0.verdict) })
             let actual = Dictionary(uniqueKeysWithValues: auto.results.map { ($0.mutation.id, $0.verdict) })
             #expect(actual == expected)
-            // A SwiftPM bundle on macOS starts in about 0.1 s: below the threshold, so no worker starts.
+            #expect(auto.notes.contains { $0.hasPrefix("shared process (auto): ") })
+            // A SwiftPM bundle on macOS starts in about 0.1 s: below the threshold, so no worker starts. Under a
+            // sanitizer every process starts several times slower, so auto may rightly turn on; the verdicts above
+            // must agree either way.
+            guard !Self.underAddressSanitizer else { return }
             #expect(auto.notes.contains { $0.hasPrefix("shared process (auto): off for ") })
             #expect(!auto.notes.contains { $0.hasPrefix("shared process: ") })
         }
+
+        /// Whether this test process carries AddressSanitizer's runtime (`swift test --sanitize=address`).
+        private static let underAddressSanitizer: Bool =
+            unsafe dlsym(UnsafeMutableRawPointer(bitPattern: -2), "__asan_init") != nil
 
         private func run(mode: SharedProcessMode, fixture: String, root: URL) async throws -> RunArtifact {
             let package = root.appendingPathComponent(mode.rawValue)
