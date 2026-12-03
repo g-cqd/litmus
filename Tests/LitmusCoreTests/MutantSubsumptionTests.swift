@@ -43,4 +43,30 @@ struct MutantSubsumptionTests {
             }
         )
     }
+
+    @Test func `dominator prioritization places high-subsumption operators first & exposes structural arid defaults`()
+        throws
+    {
+        let source = """
+            func compute(_ a: Int, _ b: Int, _ ok: Bool) -> Int {
+                let sum = a + b
+                let flag = !ok
+                if sum > 0 && flag { return 1 }
+                return 0
+            }
+            """
+        let ops = MutationOperator.operators(upTo: .experimental)
+        let plan = try MutationPlanner.discover(in: source, path: "Compute.swift", operators: ops, subsumption: .none)
+        let ordered = MutationPlanner.prioritizeDominators(plan.sites)
+        #expect(ordered.count == plan.sites.count)
+        let firstNegateOrReturn = ordered.firstIndex {
+            $0.operatorID == .negateCondition || $0.operatorID == .returnConstant
+        }
+        let firstArith = ordered.firstIndex { $0.operatorID == .replaceArithmetic }
+        if let firstNegateOrReturn, let firstArith {
+            #expect(firstNegateOrReturn < firstArith)
+        }
+        #expect(MutationPlanner.defaultStructuralAridCalls.contains("print"))
+        #expect(MutationPlanner.defaultStructuralAridCalls.contains("fatalError"))
+    }
 }

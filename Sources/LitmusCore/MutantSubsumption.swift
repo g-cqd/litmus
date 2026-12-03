@@ -179,4 +179,36 @@ extension MutationPlanner {
         let kept = sites.filter { !dropIDs.contains($0.id) }
         return (kept, dropIDs.count)
     }
+
+    /// Structural AST arid-call defaults (Petrović & Ivanković, ICSE-SEIP 2018, *State of Mutation
+    /// Testing at Google*): calls whose return values / side effects exist purely for logging,
+    /// diagnostics, or fatal traps and therefore produce unproductive mutants.
+    public static let defaultStructuralAridCalls: Set<String> = [
+        "print", "debugPrint", "dump", "NSLog", "os_log",
+        "assertionFailure", "preconditionFailure", "fatalError",
+    ]
+
+    /// Orders mutants by static dominator-mutant subsumption strength (Kurtz, Ammann, Offutt et al.,
+    /// ESEC/FSE 2016: *Analyzing the Validity of Selective Mutation with Dominator Mutants*) so
+    /// fail-fast mutation runs execute high-dominance condition/return/logical mutants before weaker
+    /// arithmetic/constant mutations, preserving deterministic source order within each tier.
+    public static func prioritizeDominators(_ sites: [Mutation]) -> [Mutation] {
+        func tier(_ op: MutationOperator) -> Int {
+            switch op {
+            case .negateCondition, .returnConstant, .removeCall, .emptyBody, .emptyClosureBody:
+                return 0
+            case .replaceLogical, .replaceRelational, .removeNegation, .negateIsEmpty, .swapTernary:
+                return 1
+            case .replaceArithmetic, .flipBoolean, .returnBoundary:
+                return 2
+            default:
+                return 3
+            }
+        }
+        return sites.enumerated().sorted { lhs, rhs in
+            let tl = tier(lhs.element.operatorID)
+            let tr = tier(rhs.element.operatorID)
+            return tl != tr ? tl < tr : lhs.offset < rhs.offset
+        }.map(\.element)
+    }
 }
