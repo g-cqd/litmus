@@ -81,6 +81,7 @@ internal import Synchronization
         guard entered else { return .ended }
         defer {
             let releaseNow = state.withLock { s -> Bool in
+                // @fc:accept lock-gap -- releases the claim this call took with its check, in one lock above
                 s.reading = false
                 guard s.closed, !s.released else { return false }
                 s.released = true

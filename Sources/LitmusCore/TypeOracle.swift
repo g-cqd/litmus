@@ -190,7 +190,11 @@ public final class TypeOracle: Sendable {
                 }
             }
         #endif
-        cache.withLock { $0[relativePath] = loaded }
-        return loaded
+        // Two callers may both have missed and loaded: the first answer stored is the one every caller gets.
+        return cache.withLock { cache in
+            if let stored = cache[relativePath] { return stored }
+            cache[relativePath] = loaded
+            return loaded
+        }
     }
 }
