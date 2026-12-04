@@ -1,3 +1,4 @@
+internal import AemiText
 internal import Foundation
 
 extension Mutation {
@@ -39,7 +40,7 @@ extension Mutation {
             let elseClose = matchingBrace(in: text, from: elseOpen),
             text[text.index(after: elseClose)...].allSatisfy(\.isWhitespace)
         else { return nil }
-        return text[text.index(after: elseOpen)..<elseClose].trimmingCharacters(in: .whitespaces)
+        return text[text.index(after: elseOpen)..<elseClose].trimmedHorizontalWhitespace
     }
 
     private static func matchingBrace(in text: String, from open: String.Index) -> String.Index? {

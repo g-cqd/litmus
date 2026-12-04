@@ -1,3 +1,4 @@
+internal import AemiText
 internal import Foundation
 
 /// Controls static cross-operator equivalent-mutant subsumption during mutation planning
@@ -61,7 +62,7 @@ extension MutationPlanner {
         }
 
         func stripOuterParens(_ text: String) -> String {
-            var s = text.trimmingCharacters(in: .whitespacesAndNewlines)
+            var s = text.trimmedWhitespaceAndNewlines
             while s.hasPrefix("("), s.hasSuffix(")"), s.count >= 2 {
                 var depth = 0
                 var wrapsWhole = true
@@ -78,7 +79,7 @@ extension MutationPlanner {
                     }
                 }
                 guard wrapsWhole, depth == 0 else { break }
-                s = String(inner).trimmingCharacters(in: .whitespacesAndNewlines)
+                s = String(inner).trimmedWhitespaceAndNewlines
             }
             return s
         }

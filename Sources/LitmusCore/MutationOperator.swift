@@ -1,3 +1,4 @@
+internal import AemiText
 internal import Foundation
 
 /// How much evidence supports an operator; each tier includes the ones before it.
@@ -203,7 +204,7 @@ public enum MutationOperator: String, Codable, CaseIterable, Sendable {
     /// The operators named by a comma-separated list of rule identifiers (or `all` for every logic-domain operator).
     public static func parse(_ list: String) throws -> Set<MutationOperator> {
         var result: Set<MutationOperator> = []
-        for name in list.split(separator: ",").map({ $0.trimmingCharacters(in: .whitespaces) }) where !name.isEmpty {
+        for name in list.split(separator: ",").map({ $0.trimmedHorizontalWhitespace }) where !name.isEmpty {
             if name == "all" {
                 result.formUnion(allCases.filter { $0.domain == .logic && !$0.isFaultOperator })
                 continue

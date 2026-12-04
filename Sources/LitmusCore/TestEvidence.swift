@@ -1,11 +1,8 @@
 internal import AemiJSON
 internal import AemiJSONCore
+internal import AemiXML
 internal import Foundation
 internal import SourceCorpus
-
-#if canImport(FoundationXML)
-    internal import FoundationXML
-#endif
 
 /// Parses structured execution evidence, never greps human build logs for a kill.
 public enum TestEvidence {
@@ -163,24 +160,47 @@ public enum TestEvidence {
     /// xUnit testcase elements are counted, not aggregate testsuite attributes (which may nest).
     public static func xunit(_ bytes: [UInt8]) throws -> TestCounts {
         guard bytes.count <= 16 << 20 else { throw LitmusFailure("test report exceeds 16 MiB") }
-        guard !bytes.contains(0), let text = String(bytes: bytes, encoding: .utf8) else {
+        guard !bytes.contains(0), String(validating: bytes, as: UTF8.self) != nil else {
             throw LitmusFailure("xUnit evidence must be UTF-8 without NUL bytes")
         }
-        guard !text.contains("<!DOCTYPE"), !text.contains("<!ENTITY") else {
-            throw LitmusFailure("XML entities and doctypes are not accepted")
+        var reader = XMLReader(bytes, options: .init(maximumDepth: 64))
+        var passed = 0, failed = 0, skipped = 0
+        var inCase = false, caseFailed = false, caseSkipped = false
+        do {
+            while let event = try reader.next() {
+                switch event {
+                case .startElement(let name, _):
+                    switch String(decoding: name, as: UTF8.self) {
+                    case "testcase":
+                        guard !inCase else { throw LitmusFailure("malformed xUnit evidence") }
+                        inCase = true; caseFailed = false; caseSkipped = false
+                    case "failure":
+                        guard inCase else { throw LitmusFailure("malformed xUnit evidence") }
+                        caseFailed = true
+                    case "error":
+                        // Runner/process errors are not assertions.
+                        throw LitmusFailure("malformed xUnit evidence")
+                    case "skipped":
+                        guard inCase else { throw LitmusFailure("malformed xUnit evidence") }
+                        caseSkipped = true
+                    default: break
+                    }
+                case .endElement(let name) where name.elementsEqual("testcase".utf8):
+                    guard inCase, !(caseFailed && caseSkipped) else {
+                        throw LitmusFailure("malformed xUnit evidence")
+                    }
+                    if caseFailed { failed += 1 } else if caseSkipped { skipped += 1 } else { passed += 1 }
+                    inCase = false
+                default: break
+                }
+            }
+        } catch let error as XMLError {
+            if error.reason == .doctypeNotAllowed {
+                throw LitmusFailure("XML entities and doctypes are not accepted")
+            }
+            throw LitmusFailure("malformed xUnit evidence")
         }
-        let delegate = XUnitReader()
-        let parser = XMLParser(data: Data(bytes))
-        parser.shouldResolveExternalEntities = false
-        // SAFETY: XMLParser's imported delegate is unowned(unsafe). Keep its owner alive
-        // throughout synchronous parsing and clear the pointer before leaving this scope.
-        let parsed = withExtendedLifetime(delegate) {
-            unsafe parser.delegate = delegate
-            defer { unsafe parser.delegate = nil }
-            return parser.parse()
-        }
-        guard parsed, !delegate.invalid, delegate.depth == 0 else { throw LitmusFailure("malformed xUnit evidence") }
-        return TestCounts(passed: delegate.passed, failed: delegate.failed, skipped: delegate.skipped)
+        return TestCounts(passed: passed, failed: failed, skipped: skipped)
     }
 
     /// Xcode 16+ `xcresulttool get test-results summary`; unsupported summaries fail closed.

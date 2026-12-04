@@ -1,4 +1,5 @@
 internal import AemiIO
+internal import AemiText
 internal import Foundation
 internal import IndexStoreSupport
 
@@ -25,7 +26,7 @@ enum HelperCache {
         guard output.exitStatus == 0, !output.truncated else {
             throw LitmusFailure("`xcrun \(arguments.joined(separator: " "))` failed")
         }
-        return String(decoding: output.stdout, as: UTF8.self).trimmingCharacters(in: .whitespacesAndNewlines)
+        return String(decoding: output.stdout, as: UTF8.self).trimmedWhitespaceAndNewlines
     }
 
     /// The helper's path, compiled when it is missing: `arguments(source, output, architecture)` are `xcrun`'s.

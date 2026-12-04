@@ -1,4 +1,5 @@
 internal import AemiIO
+internal import AemiText
 internal import Foundation
 public import ProjectModel
 internal import SourceCorpus
@@ -85,7 +86,7 @@ public struct ChangeScope: Sendable {
             let message = utf8Prefix(output.stderr, 400)
             throw LitmusFailure(
                 "git diff --merge-base \(base) failed (exit \(output.exitStatus)\(output.truncated ? ", truncated" : "")): "
-                    + message.trimmingCharacters(in: .whitespacesAndNewlines)
+                    + message.trimmedWhitespaceAndNewlines
             )
         }
         let changed: ChangedLines

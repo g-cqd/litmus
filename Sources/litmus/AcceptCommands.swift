@@ -1,3 +1,4 @@
+import AemiKernel
 import AnalyzerCLI
 import ArgumentParser
 import Foundation
@@ -18,8 +19,9 @@ struct Accept: AsyncParsableCommand {
 
     mutating func run() async throws {
         let root = URL(fileURLWithPath: root).standardizedFileURL.resolvingSymlinksInPath().path
-        let formatter = ISO8601DateFormatter()
-        formatter.formatOptions = [.withFullDate]
+        let now = RFC3339DateTime(unixSeconds: Int64(Date().timeIntervalSince1970.rounded(.towardZero)))
+        var today = RFC3339DateTime(kind: .localDate)
+        (today.year, today.month, today.day) = (now.year, now.month, now.day)
         do {
             let (entry, path) = try AcceptedMutants.accept(
                 mutant,
@@ -28,7 +30,7 @@ struct Accept: AsyncParsableCommand {
                 file: acceptedFile,
                 reason: reason,
                 force: force,
-                today: formatter.string(from: Date())
+                today: today.description
             )
             stderr("litmus: accepted \(entry.id) (\(entry.rule) on `\(entry.text)`) in \(path)")
         } catch { try fail(error, code: .usage) }

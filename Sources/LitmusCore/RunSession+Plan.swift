@@ -1,3 +1,4 @@
+internal import AemiKernel
 internal import Foundation
 
 extension RunSession {
@@ -102,7 +103,7 @@ extension RunSession {
             inputs: snapshot.entries,
             driver: driver,
             toolchain: String(decoding: toolchain.stdout, as: UTF8.self),
-            startedAt: ISO8601DateFormatter().string(from: Date()),
+            startedAt: RFC3339DateTime(unixSeconds: Int64(Date().timeIntervalSince1970)).description,
             executionPolicy: RunArtifact.executionPolicy
         )
         artifact = RunArtifact(provenance: provenance, plan: plan)

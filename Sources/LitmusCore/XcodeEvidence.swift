@@ -1,10 +1,6 @@
 internal import AemiJSON
 internal import Foundation
 
-#if canImport(FoundationXML)
-    internal import FoundationXML
-#endif
-
 struct XcodeSummary: Decodable {
     let result: String
     let totalTestCount: Int

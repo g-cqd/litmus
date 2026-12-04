@@ -1,4 +1,5 @@
 internal import AemiIO
+internal import AemiKernel
 internal import AemiProtobufCore
 internal import Foundation
 internal import SourceCorpus
@@ -66,7 +67,6 @@ extension ResultStore {
             secret: secret
         )
         let (valid, corrupt) = store.scanEntries()
-        let formatter = ISO8601DateFormatter()
         let dates = valid.map(\.modified).filter { $0 != .distantPast }
         return StoreStatus(
             directory: store.directory,
@@ -74,8 +74,12 @@ extension ResultStore {
             corruptRecords: corrupt.count,
             allocatedBytes: valid.reduce(0) { $0 + $1.allocated },
             logicalBytes: valid.reduce(0) { $0 + $1.bytes.count },
-            oldestModified: dates.min().map { formatter.string(from: $0) },
-            newestModified: dates.max().map { formatter.string(from: $0) }
+            oldestModified: dates.min().map {
+                RFC3339DateTime(unixSeconds: Int64($0.timeIntervalSince1970)).description
+            },
+            newestModified: dates.max().map {
+                RFC3339DateTime(unixSeconds: Int64($0.timeIntervalSince1970)).description
+            }
         )
     }
 

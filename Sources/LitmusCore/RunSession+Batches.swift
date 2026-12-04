@@ -1,3 +1,4 @@
+internal import AemiText
 internal import Foundation
 
 extension RunSession {
@@ -160,7 +161,7 @@ extension RunSession {
     static func firstError(_ build: ProcessOutput) -> String {
         let text = String(decoding: build.stdout + build.stderr, as: UTF8.self)
         let line = text.split(separator: "\n").first { $0.contains("error:") }
-        return line.map { String($0.trimmingCharacters(in: .whitespaces).prefix(200)) } ?? "no error reported"
+        return line.map { String($0.trimmedHorizontalWhitespace.prefix(200)) } ?? "no error reported"
     }
 
     /// A schema that did not build: a lone mutant is unviable when the compiler blames its own file; a group splits

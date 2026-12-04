@@ -1,3 +1,4 @@
+import AemiIO
 import AnalyzerCLI
 import ArgumentParser
 import Foundation
@@ -215,7 +216,7 @@ func readRunArtifact(_ path: String, option: String) throws -> RunArtifact {
     }
 }
 
-func stderr(_ text: String) { FileHandle.standardError.write(Data((text + "\n").utf8)) }
+func stderr(_ text: String) { try? DescriptorWriter.standardError.write(text + "\n") }
 func fail(_ error: any Error, code: ExitStatus) throws -> Never {
     stderr("litmus: error: \(error)")
     throw ExitCode(code.rawValue)

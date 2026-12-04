@@ -1,3 +1,4 @@
+internal import AemiIO
 internal import Foundation
 
 /// `--verbose`: what the run is doing, as it does it, on standard error. Each line carries the seconds since the
@@ -15,7 +16,7 @@ enum Trace {
         let seconds = Double(elapsed.components.seconds) + Double(elapsed.components.attoseconds) / 1e18
         let tenths = tenths(seconds)
         let stamp = String(repeating: " ", count: max(0, 7 - tenths.count)) + tenths
-        FileHandle.standardError.write(Data("litmus: [\(stamp) s] \(message)\n".utf8))
+        try? DescriptorWriter.standardError.write("litmus: [\(stamp) s] \(message)\n")
     }
 
     /// `seconds` with one decimal and a point, whatever the locale.

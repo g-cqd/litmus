@@ -1,3 +1,4 @@
+internal import AemiText
 internal import Foundation
 internal import SourceCorpus
 
@@ -50,8 +51,8 @@ public struct SimulatorDirectHarness<Executor: ProcessExecutor>: TestHarness {
         else { return nil }
         for field in destination.split(separator: ",") {
             let pair = field.split(separator: "=", maxSplits: 1)
-            if pair.count == 2, pair[0].trimmingCharacters(in: .whitespaces) == "id" {
-                let id = pair[1].trimmingCharacters(in: .whitespaces)
+            if pair.count == 2, pair[0].trimmedHorizontalWhitespace == "id" {
+                let id = pair[1].trimmedHorizontalWhitespace
                 if id.count == 36, id.allSatisfy({ $0.isHexDigit || $0 == "-" }) { return id }
             }
         }

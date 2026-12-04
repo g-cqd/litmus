@@ -1,6 +1,7 @@
 internal import AemiIO
 internal import AemiJSON
 internal import AemiRuntime
+internal import AemiText
 internal import Foundation
 internal import ProjectModel
 internal import SourceCorpus
@@ -53,7 +54,7 @@ struct CompilerDiagnostics {
         guard let line = text.split(whereSeparator: \.isNewline).first(where: { $0.contains("error:") }) else {
             return nil
         }
-        return String(line.trimmingCharacters(in: .whitespaces).prefix(300))
+        return String(line.trimmedHorizontalWhitespace.prefix(300))
     }
 
     /// `bytes` without terminal escape sequences: compilers colour their diagnostics (CSI `ESC [ … letter`) and link

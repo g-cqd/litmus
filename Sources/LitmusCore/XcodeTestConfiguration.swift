@@ -1,3 +1,4 @@
+internal import AemiXML
 internal import Foundation
 internal import SourceCorpus
 
@@ -24,27 +25,35 @@ public enum XcodeTestConfiguration {
         // An automatically generated or ambiguous scheme must be resolved by Xcode, not guessed here.
         guard schemes.count == 1, let path = schemes.first else { return }
         let bytes = try BoundedFileReader.read(path: path, cap: 4 << 20)
-        guard !bytes.contains(0), let schemeText = String(bytes: bytes, encoding: .utf8) else {
+        guard !bytes.contains(0), String(validating: bytes, as: UTF8.self) != nil else {
             throw LitmusFailure("scheme \(scheme) must be UTF-8 without NUL bytes: \(path)")
         }
-        guard !schemeText.contains("<!DOCTYPE"), !schemeText.contains("<!ENTITY") else {
-            throw LitmusFailure("scheme \(scheme) contains disallowed XML doctype or entity declarations: \(path)")
+        var plans: [String] = []
+        var defaultPlans: [String] = []
+        var testables = 0
+        var reader = XMLReader(bytes)
+        do {
+            while let event = try reader.next() {
+                guard case .startElement(let name, let attributes) = event else { continue }
+                if name.elementsEqual("TestPlanReference".utf8), let reference = attributes.value("reference") {
+                    plans.append(reference)
+                    if attributes.value("default") == "YES" { defaultPlans.append(reference) }
+                }
+                if name.elementsEqual("TestableReference".utf8), attributes.value("skipped") != "YES" { testables += 1 }
+            }
+        } catch {
+            if error.reason == .doctypeNotAllowed {
+                throw LitmusFailure("scheme \(scheme) contains disallowed XML doctype or entity declarations: \(path)")
+            }
+            throw LitmusFailure("cannot parse scheme \(scheme): \(path)")
         }
-        let delegate = SchemeTests()
-        let parser = XMLParser(data: Data(bytes))
-        parser.shouldResolveExternalEntities = false
-        // SAFETY: retain the delegate through synchronous parsing and clear the unowned pointer afterwards.
-        unsafe parser.delegate = delegate
-        let parsed = withExtendedLifetime(delegate) { parser.parse() }
-        unsafe parser.delegate = nil
-        guard parsed else { throw LitmusFailure("cannot parse scheme \(scheme): \(path)") }
-        if delegate.plans.isEmpty {
+        if plans.isEmpty {
             guard driver.testPlan == nil else {
                 throw LitmusFailure(
                     "scheme \(scheme) does not reference any test plan; cannot select --test-plan \(driver.testPlan ?? "unknown")"
                 )
             }
-            guard delegate.testables > 0 else {
+            guard testables > 0 else {
                 throw LitmusFailure(
                     "scheme \(scheme) (\(path)) configures zero test targets and no test plan; select a testable scheme or use --package-path for a nested package"
                 )
@@ -53,14 +62,14 @@ public enum XcodeTestConfiguration {
         }
         let selectedPlans =
             driver.testPlan.map { name in
-                delegate.plans.filter {
+                plans.filter {
                     URL(fileURLWithPath: String($0.dropFirst("container:".count))).deletingPathExtension()
                         .lastPathComponent == name
                 }
-            } ?? (delegate.defaultPlans.isEmpty ? delegate.plans : delegate.defaultPlans)
+            } ?? (defaultPlans.isEmpty ? plans : defaultPlans)
         guard !selectedPlans.isEmpty else {
             throw LitmusFailure(
-                "scheme \(scheme) does not reference --test-plan \(driver.testPlan ?? "unknown"); available plans: \(delegate.plans.joined(separator: ", "))"
+                "scheme \(scheme) does not reference --test-plan \(driver.testPlan ?? "unknown"); available plans: \(plans.joined(separator: ", "))"
             )
         }
         let planDirectory =
@@ -146,24 +155,5 @@ public enum XcodeTestConfiguration {
         throw LitmusFailure(
             "zero supported test targets in \(path); scheme \(info["SchemeName"] as? String ?? "unknown"), test plan \(plan["Name"] as? String ?? "unspecified") resolved no test bundles. Check the scheme's Test action and test plan containerPath; use --package-path for a package inside a larger root. -only-testing cannot add targets absent from this artifact."
         )
-    }
-}
-
-private final class SchemeTests: NSObject, XMLParserDelegate {
-    var plans: [String] = []
-    var defaultPlans: [String] = []
-    var testables = 0
-    func parser(
-        _ parser: XMLParser,
-        didStartElement elementName: String,
-        namespaceURI: String?,
-        qualifiedName: String?,
-        attributes: [String: String]
-    ) {
-        if elementName == "TestPlanReference", let reference = attributes["reference"] {
-            plans.append(reference)
-            if attributes["default"] == "YES" { defaultPlans.append(reference) }
-        }
-        if elementName == "TestableReference", attributes["skipped"] != "YES" { testables += 1 }
     }
 }

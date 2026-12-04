@@ -1,3 +1,4 @@
+internal import AemiIO
 internal import Foundation
 internal import Synchronization
 
@@ -14,7 +15,7 @@ final class ProgressReporter: Sendable {
 
     /// A reporter that writes to standard error.
     static func standardError(total: Int) -> ProgressReporter {
-        ProgressReporter(total: total) { line in FileHandle.standardError.write(Data((line + "\n").utf8)) }
+        ProgressReporter(total: total) { line in try? DescriptorWriter.standardError.write(line + "\n") }
     }
 
     func report(_ result: MutationResult) {

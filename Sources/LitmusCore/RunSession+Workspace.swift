@@ -1,3 +1,4 @@
+internal import AemiKernel
 internal import Foundation
 internal import SourceCorpus
 
@@ -30,7 +31,7 @@ extension RunSession {
                 inputs: inputs,
                 driver: driver,
                 toolchain: "not invoked: the change reaches no mutable site",
-                startedAt: ISO8601DateFormatter().string(from: Date()),
+                startedAt: RFC3339DateTime(unixSeconds: Int64(Date().timeIntervalSince1970)).description,
                 executionPolicy: RunArtifact.executionPolicy
             )
             var artifact = RunArtifact(provenance: provenance, plan: sourcePlan)

@@ -1,3 +1,4 @@
+internal import AemiText
 internal import Foundation
 
 /// Proof: the relation `reaches t m` of `Narrowing.Suite` (proofs/Litmus/Narrowing.lean), per test unit, for runs under `xcodebuild`.
@@ -75,7 +76,7 @@ enum XcodeTestProbe {
     /// Whether `destination` (`-destination`'s value) names an iOS Simulator.
     static func isIOSSimulator(_ destination: String) -> Bool {
         destination.split(separator: ",").contains {
-            $0.trimmingCharacters(in: .whitespaces).caseInsensitiveCompare("platform=iOS Simulator") == .orderedSame
+            $0.trimmedHorizontalWhitespace.caseInsensitiveCompare("platform=iOS Simulator") == .orderedSame
         }
     }
 

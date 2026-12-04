@@ -1,3 +1,4 @@
+internal import AemiText
 internal import Foundation
 internal import SourceCorpus
 
@@ -49,10 +50,10 @@ public enum ActivationEnvironment {
         for raw in text.split(whereSeparator: \.isNewline) {
             let line = raw.replacingOccurrences(of: "XCTestOutputBarrier", with: "")
                 .replacingOccurrences(of: "\u{200B}", with: "")
-                .trimmingCharacters(in: .whitespaces)
+                .trimmedHorizontalWhitespace
             if line.hasPrefix("__litmus_reach ") || line.hasPrefix("R ") {
                 let prefixLen = line.hasPrefix("__litmus_reach ") ? 15 : 2
-                let id = String(line.dropFirst(prefixLen)).trimmingCharacters(in: .whitespaces)
+                let id = String(line.dropFirst(prefixLen)).trimmedHorizontalWhitespace
                 guard id.count == 16, id.allSatisfy(\.isHexDigit) else { continue }
                 if let currentTest {
                     byMutant[id, default: []].insert(currentTest)
@@ -62,7 +63,7 @@ public enum ActivationEnvironment {
                 continue
             }
             if line.hasPrefix("T ") {
-                let name = String(line.dropFirst(2)).trimmingCharacters(in: .whitespaces)
+                let name = String(line.dropFirst(2)).trimmedHorizontalWhitespace
                 currentTest = name.isEmpty ? nil : name
                 continue
             }

@@ -1,4 +1,5 @@
 internal import AemiJSON
+internal import AemiText
 internal import Foundation
 
 /// One available simulator, as `simctl list -j devices available` describes it.
@@ -77,7 +78,7 @@ public struct SimulatorInventory: Sendable, Equatable {
     static func fields(of destination: String) -> [String: String]? {
         var fields: [String: String] = [:]
         for part in destination.split(separator: ",") {
-            let pair = part.split(separator: "=", maxSplits: 1).map { $0.trimmingCharacters(in: .whitespaces) }
+            let pair = part.split(separator: "=", maxSplits: 1).map { $0.trimmedHorizontalWhitespace }
             guard pair.count == 2, !pair[0].isEmpty, !pair[1].isEmpty, fields[pair[0]] == nil else { return nil }
             fields[pair[0]] = pair[1]
         }

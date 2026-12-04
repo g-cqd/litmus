@@ -1,3 +1,4 @@
+internal import AemiText
 internal import Foundation
 
 extension MutationRunner {
@@ -63,7 +64,7 @@ extension MutationRunner {
                 timeout: 120
             )
             guard output.exitStatus == 0, !output.truncated, !output.timedOut else { return nil }
-            return String(decoding: output.stdout, as: UTF8.self).trimmingCharacters(in: .whitespacesAndNewlines)
+            return String(decoding: output.stdout, as: UTF8.self).trimmedWhitespaceAndNewlines
         }
         let package = driver.swiftPMArguments(workspace: workspace, artifacts: artifacts)
         guard let binPath = try await query(["swift", "build", "--show-bin-path"] + package),

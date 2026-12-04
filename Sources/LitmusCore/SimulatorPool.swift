@@ -1,4 +1,5 @@
 internal import AemiJSON
+internal import AemiText
 internal import Foundation
 
 /// Simulators made for one run, recorded in a registry outside the run so that a run killed without cleanup does not
@@ -234,9 +235,9 @@ public final class SimulatorPool<Executor: ProcessExecutor>: Sendable {
         -> String
     {
         let output = try await simctl(executor, arguments, directory: directory, timeout: 120)
-        let udid = String(decoding: output.stdout, as: UTF8.self).trimmingCharacters(in: .whitespacesAndNewlines)
+        let udid = String(decoding: output.stdout, as: UTF8.self).trimmedWhitespaceAndNewlines
         guard output.exitStatus == 0, UUID(uuidString: udid) != nil else {
-            let error = String(decoding: output.stderr, as: UTF8.self).trimmingCharacters(in: .whitespacesAndNewlines)
+            let error = String(decoding: output.stderr, as: UTF8.self).trimmedWhitespaceAndNewlines
             throw LitmusFailure(
                 "`simctl \(arguments[0])` for \(name) failed: \((error.isEmpty ? udid : error).prefix(200))"
             )
