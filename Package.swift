@@ -16,20 +16,20 @@ let package = Package(
     dependencies: [
         .package(url: "https://github.com/swiftlang/swift-syntax.git", exact: "604.0.0"),
         .package(url: "https://github.com/apple/swift-argument-parser.git", exact: "1.8.2"),
-        .package(url: "https://github.com/g-cqd/Aemi.git", revision: "1970ae1670d6f314255cbcb11ad9ce7333ae0e2e"),
-        .package(url: "https://github.com/g-cqd/AemiJSON.git", revision: "18284aa504600bc8d15a9bc85375d795748d2469"),
+        .package(url: "https://github.com/g-cqd/Aemi.git", revision: "6fedd6afa051a1f3fc4d0f1a5ec95e7ea543fd14"),
+        .package(url: "https://github.com/g-cqd/AemiJSON.git", revision: "c8d5988a5964b046c94bb13260d3bfd5402ba334"),
         // Tests match text with AemiRegex's linear-time engine, never Swift Regex (NoSwiftRegexTests).
-        .package(url: "https://github.com/g-cqd/AemiRegex.git", revision: "6fac5a57fb9c5d5e74bd21f7b45da83aebbbdfd8"),
+        .package(url: "https://github.com/g-cqd/AemiRegex.git", revision: "bfe329aea0d7670ebfa3c29bc825500bfbc4f82e"),
         .package(
             url: "https://github.com/g-cqd/AemiProtobuf.git",
-            revision: "eeb8d43d4b4190582e5160347f97d1a85f4a4c3e"
+            revision: "5939965138e8d7d090020c2733ad6b0e76b14edc"
         ),
         .package(
             url: "https://github.com/g-cqd/AemiMCP.git",
-            revision: "ea5758ba6528e663d70a8a99bb61d3224bf06c00",
+            revision: "56674793e4bdceff5cc785764ae611389a15aeaa",
             traits: []
         ),
-        .package(url: "https://github.com/g-cqd/AnalyzerKit.git", revision: "6197ceda224ab264d63d495e8f72feeeb8ed5326"),
+        .package(url: "https://github.com/g-cqd/AnalyzerKit.git", revision: "0b0371553b39ee38468ef56236e847f35b31faee"),
     ],
     targets: [
         .target(
