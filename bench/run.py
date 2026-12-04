@@ -1332,6 +1332,11 @@ def main() -> int:
         metavar="RESULTS",
         help="merge the results.json of several runs (one per CI job) into --output, then exit",
     )
+    parser.add_argument(
+        "--planned",
+        metavar="MATRIX",
+        help="with --merge: the --matrix JSON the run planned; a planned cell without results is listed as not-run",
+    )
     args = parser.parse_args()
     for handled in (signal.SIGINT, signal.SIGTERM, signal.SIGHUP):
         signal.signal(handled, end_active_groups)
@@ -1350,6 +1355,20 @@ def main() -> int:
             if data.get("destination"):
                 merged["destinations"].append(data["destination"])
         merged["destination"] = ", ".join(sorted(set(merged.pop("destinations"))))
+        # A cell that was cancelled, never given a runner or ended before writing its results would otherwise vanish
+        # from every table, its tool's column with it.
+        reported = {(r["tool"], r["scenario"]) for r in merged["rows"]}
+        descriptions = {s.id: s.description for s in SCENARIOS}
+        for planned in json.loads(args.planned)["include"] if args.planned else []:
+            if (planned["tool"], planned["scenario"]) not in reported:
+                merged["rows"].append(
+                    {
+                        **planned,
+                        "description": descriptions.get(planned["scenario"], ""),
+                        "status": "not-run",
+                        "notes": ["no results: the cell was cancelled, never got a runner, or ended before writing"],
+                    }
+                )
         merged["generated"] = datetime.datetime.now(datetime.timezone.utc).strftime("%Y%m%dT%H%M%SZ")
         (output / "results.json").write_text(json.dumps(merged, indent=2))
         write_markdown(output, merged)
@@ -1365,7 +1384,9 @@ def main() -> int:
             print(f"scenario {scenario.id:15} [{','.join(scenario.tools)}] {scenario.description}")
         return 0
     if args.matrix:
-        cells = [{"tool": t.id, "scenario": s.id} for t in tools for s in scenarios if t.id in s.tools]
+        # Scenario-major, so every tool's first scenarios come before any tool's last: CI runs the cells in this
+        # order, max-parallel at a time, and a run cut short still compares every tool.
+        cells = [{"tool": t.id, "scenario": s.id} for s in scenarios for t in tools if t.id in s.tools]
         print(json.dumps({"include": cells}))
         return 0
 
@@ -1479,9 +1500,13 @@ def write_markdown(output: Path, results: dict) -> None:
         f"Subject: `bench/Transit`. Simulator: `{results.get('destination') or 'none'}`.",
         "",
     ]
-    lines += table(
-        ["Tool", "Version"], [[t.name, results.get("versions", {}).get(t.id, "not installed")] for t in tools]
-    )
+
+    def version(tool: Tool) -> str:
+        if tool.id in results.get("versions", {}):
+            return results["versions"][tool.id]
+        return "not run" if all(r["status"] == "not-run" for r in rows if r["tool"] == tool.id) else "not installed"
+
+    lines += table(["Tool", "Version"], [[t.name, version(t)] for t in tools])
 
     # Score card.
     card = []
@@ -1505,8 +1530,8 @@ def write_markdown(output: Path, results: dict) -> None:
                 f"{len(mutated)}/{len(reachable)}",
                 cell.get((tool.id, "package"), {}).get("seconds"),
                 cell.get((tool.id, "ios-app"), {}).get("seconds"),
-                max((r.get("peakMemoryMiB", 0) for r in mine), default=None),
-                max((r.get("peakDiskMiB", 0) for r in mine), default=None),
+                max((r["peakMemoryMiB"] for r in mine if "peakMemoryMiB" in r), default=None),
+                max((r["peakDiskMiB"] for r in mine if "peakDiskMiB" in r), default=None),
             ]
         )
     lines += ["## Score card", ""]

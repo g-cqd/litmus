@@ -194,12 +194,15 @@ fails to resolve them.
 On GitHub, the **Benchmark** workflow (`.github/workflows/bench.yml`) runs weekly (Mondays, 04:17 UTC, every tool and
 scenario) and on demand, and parallelises the whole matrix:
 
-1. `plan` lists the applicable tool × scenario cells (`bench/run.py --matrix`).
-2. `prepare` downloads the latest release binary of every tool once, on Linux, into one archive (nothing is built).
+1. `plan` lists the applicable tool × scenario cells (`bench/run.py --matrix`), scenario by scenario, so every tool's
+   first scenarios run before any tool's last and a run cut short still compares every tool.
+2. `prepare` installs every tool once, on the cells' macOS runner, into one archive: the latest release binary, or for
+   mutest-swift (source only) a build of its latest release.
 3. One `cell` job per cell, each on its own macOS runner (so simulator cells never share a simulator), up to the
    `max-parallel` input at once.
-4. `summary` merges every cell's `results.json` (`bench/run.py --merge`) into the run's summary and a `bench-summary`
-   artifact.
+4. `summary` merges every cell's `results.json` (`bench/run.py --merge --planned`) into the run's summary and a
+   `bench-summary` artifact; a planned cell that reported nothing (cancelled, never given a runner) is listed as
+   **not-run** rather than left out.
 
 On demand, the inputs choose the tools, the scenarios, both time limits, the parallelism and the runner label; the
 weekly run takes the defaults.

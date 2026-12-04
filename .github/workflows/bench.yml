@@ -166,7 +166,7 @@ jobs:
 
   summary:
     name: Bench · Summary
-    needs: cell
+    needs: [plan, cell]
     if: always()
     runs-on: ubuntu-latest
     steps:
@@ -180,11 +180,14 @@ jobs:
           pattern: bench-*-*
           path: bench-results
       - name: Merge
+        env:
+          # Cells that report nothing (cancelled, never given a runner) are listed as not-run.
+          PLANNED: ${{ needs.plan.outputs.matrix }}
         run: |
           shopt -s nullglob
           results=(bench-results/*/results.json)
           if [ ${#results[@]} -eq 0 ]; then echo "No cell produced results." >> "$GITHUB_STEP_SUMMARY"; exit 0; fi
-          python3 bench/run.py --merge "${results[@]}" --output merged
+          python3 bench/run.py --merge "${results[@]}" --planned "$PLANNED" --output merged
           cat merged/results.md >> "$GITHUB_STEP_SUMMARY"
       - name: Upload
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
