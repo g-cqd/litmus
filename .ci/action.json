@@ -20,7 +20,10 @@
     ],
     "exclude": [
       "Tests/Fixtures/**"
-    ]
+    ],
+    "hygiene": {
+      "noSwiftRegex": true
+    }
   },
   "release": {
     "executables": [
@@ -37,12 +40,12 @@
         "dispatch"
       ],
       "os": "macOS",
-      "title": "Integration · Mutation Smoke"
+      "title": "Integration \u00b7 Mutation Smoke"
     },
     {
       "id": "doc-options",
       "run": "swift build --product litmus && .ci/swift-ci options \"$(swift build --show-bin-path)/litmus\" README.md docs",
-      "title": "Documentation · Options",
+      "title": "Documentation \u00b7 Options",
       "paths": [
         "README.md",
         "docs/**",
