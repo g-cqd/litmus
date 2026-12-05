@@ -16,21 +16,21 @@ let package = Package(
     dependencies: [
         .package(url: "https://github.com/swiftlang/swift-syntax.git", exact: "604.0.0"),
         .package(url: "https://github.com/apple/swift-argument-parser.git", exact: "1.8.2"),
-        .package(url: "https://github.com/g-cqd/Aemi.git", revision: "b86504c0479f3e566490e447febc8d70a621822b"),
-        .package(url: "https://github.com/g-cqd/AemiHTML.git", revision: "f4d600ea8a1185501a5ac722aa820763b35ce4b4"),
-        .package(url: "https://github.com/g-cqd/AemiJSON.git", revision: "c8279962315caa365e273f85da512b64ac046e6b"),
+        .package(url: "https://github.com/g-cqd/Aemi.git", revision: "03770724341abae41da27333f0c0786962fd7040"),
+        .package(url: "https://github.com/g-cqd/AemiHTML.git", revision: "8de0010f591a499a19ba35c36f06aad3c269ce66"),
+        .package(url: "https://github.com/g-cqd/AemiJSON.git", revision: "7b21c68d545fb2d4b6f5a4d07865570293119f6f"),
         // Tests match text with AemiRegex's linear-time engine, never Swift Regex (NoSwiftRegexTests).
-        .package(url: "https://github.com/g-cqd/AemiRegex.git", revision: "0afa4b8ec39dee2b75002e69fe95dea2ae7ecf12"),
+        .package(url: "https://github.com/g-cqd/AemiRegex.git", revision: "ca02e30024cf700d81a4019d264267ba0a175c14"),
         .package(
             url: "https://github.com/g-cqd/AemiProtobuf.git",
-            revision: "6813c56fddf7cd43787bc5e8225fa242f64c91db"
+            revision: "33317d772834faf65a71699470095f1e83473702"
         ),
         .package(
             url: "https://github.com/g-cqd/AemiMCP.git",
-            revision: "ea5198c9320790f463e4b3da18440584c1ce9c9f",
+            revision: "fc41eb11efd9e973b0a34cda93dab1cdf4e13788",
             traits: []
         ),
-        .package(url: "https://github.com/g-cqd/AnalyzerKit.git", revision: "41227dd7142c1f05993f4173dd7b07ff89337a88"),
+        .package(url: "https://github.com/g-cqd/AnalyzerKit.git", revision: "9c3c281ea09e98f408bc60e0a674bcc0531f125c"),
     ],
     targets: [
         .target(
