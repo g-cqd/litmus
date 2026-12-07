@@ -101,12 +101,23 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      - name: Read the Swift version
+        if: ${{ inputs.litmus-source == 'checkout' }}
+        id: swift
+        run: echo "version=$(cat .swift-version)" >> "$GITHUB_OUTPUT"
+      - name: Set up Swift (to build litmus from the checkout)
+        if: ${{ inputs.litmus-source == 'checkout' }}
+        uses: g-cqd/swift-ci/setup-swift@2c458fe662fb3e5f84071c3f9e9ee32c00e2afcf # v0.1.6
+        with:
+          swift-version: ${{ steps.swift.outputs.version }}
       - name: Install the tools
         env:
           TOOLS: ${{ needs.plan.outputs.tools }}
           GITHUB_TOKEN: ${{ github.token }}
           LITMUS_SOURCE: ${{ inputs.litmus-source || 'release' }}
         run: |
+          # A tool that fails to install fails the step, not the cells after it.
+          set -o pipefail
           mkdir -p "$RUNNER_TEMP/tools"
           # Paths relative to the tools directory: each cell unpacks it elsewhere.
           bench/install-tools.sh "$RUNNER_TEMP/tools" "$TOOLS" \
