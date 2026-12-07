@@ -76,7 +76,7 @@ extension SimulatorDirectHarness {
             }
             if let output { try writeLog(output, path: "\(logs)/\(stem).log") }
             evidence += ["logs/\(stem).events.jsonl", "logs/\(stem).log"]
-            let scan = try? TestEvidence.swiftTestingEvents(BoundedFileReader.read(path: events, cap: 64 << 20))
+            let scan = try? TestEvidence.swiftTestingEvents(path: events)
             if let scan { scans.append(scan) }
             failing += (scan?.failedTests ?? []).map(testName).sorted()
             let xctest = Self.xctestCounts(events + ".xctest")

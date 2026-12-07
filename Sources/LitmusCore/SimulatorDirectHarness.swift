@@ -164,7 +164,7 @@ public struct SimulatorDirectHarness<Executor: ProcessExecutor>: TestHarness {
                 timeout: 120
             )
             try writeLog(output, path: logs + "/simulator-probe\(suffix).log")
-            let scan = try? TestEvidence.swiftTestingEvents(BoundedFileReader.read(path: events, cap: 1 << 20))
+            let scan = try? TestEvidence.swiftTestingEvents(path: events)
             if output.exitStatus == 0 && scan?.ended == true { return true }
             if attempt == 1 { try? await Task.sleep(for: .seconds(1)) }
         }

@@ -52,95 +52,13 @@ public enum TestEvidence {
     /// materialised. A malformed complete line is rejected, never skipped.
     /// - Complexity: O(*n*) in `bytes`.
     public static func swiftTestingEvents(_ bytes: [UInt8]) throws -> EventScan {
-        var failedTests: Set<String> = [], endedTests: Set<String> = [], skippedTests: Set<String> = []
-        var functions: Set<String> = []
-        var perTestReach: [String: Set<String>] = [:]
-        var outsideTests: Set<String> = []
-        var activeFunctions: [String] = []
-        var startInstants: [String: Double] = [:]
-        var testDurations: [String: Int64] = [:]
-        var failed = false, ended = false, start = 0, consumed = 0
-        var index = 0
-        func isFunction(_ id: String) -> Bool { functions.isEmpty ? id.contains("(") : functions.contains(id) }
-        while index < bytes.count {
-            if bytes[index] == UInt8(ascii: "\n") {
-                if index > start {
-                    let document = try AemiJSON.parse(Array(bytes[start..<index]))
-                    let root = document.root
-                    if let reachID = root.litmusReach.string, reachID.count == 16, reachID.allSatisfy(\.isHexDigit) {
-                        if let current = activeFunctions.last {
-                            perTestReach[reachID, default: []].insert(testName(current))
-                        } else {
-                            outsideTests.insert(reachID)
-                        }
-                    } else if root.kind.string == "event" {
-                        let payload = root.payload
-                        switch payload.kind.string {
-                        case "issueRecorded":
-                            let issue = payload.issue
-                            let isWarning = issue.severity.string == "warning"
-                            if issue.isKnown.bool != true, !isWarning {
-                                failed = true
-                                if let test = payload.testID.string { failedTests.insert(test) }
-                            }
-                        case "runEnded": ended = true
-                        case "testStarted":
-                            if let test = payload.testID.string, isFunction(test) {
-                                activeFunctions.append(test)
-                                if let instant = payload.instant.absolute.double { startInstants[test] = instant }
-                            }
-                        case "testEnded":
-                            if let test = payload.testID.string {
-                                endedTests.insert(test)
-                                activeFunctions.removeAll { $0 == test }
-                                if let endInstant = payload.instant.absolute.double, let begun = startInstants[test] {
-                                    let nanos = Int64(max(0, endInstant - begun) * 1_000_000_000)
-                                    let short = testName(test)
-                                    testDurations[short] = max(testDurations[short] ?? 0, nanos)
-                                }
-                            }
-                        case "testSkipped":
-                            if let test = payload.testID.string {
-                                skippedTests.insert(test)
-                                activeFunctions.removeAll { $0 == test }
-                            }
-                        default: break
-                        }
-                    } else if root.kind.string == "test", root.payload.kind.string == "function",
-                        let id = root.payload.id.string
-                    {
-                        functions.insert(id)
-                    }
-                }
-                start = index + 1
-                consumed = start
-            }
-            index += 1
+        var scanner = EventScanner()
+        var start = 0
+        while let newline = bytes[start...].firstIndex(of: UInt8(ascii: "\n")) {
+            try scanner.consume(bytes[start..<newline])
+            start = newline + 1
         }
-        var perTestCounts: [String: TestCounts] = [:]
-        for id in endedTests where isFunction(id) {
-            let short = testName(id)
-            let prev = perTestCounts[short] ?? TestCounts(passed: 0, failed: 0, skipped: 0)
-            if failedTests.contains(id) {
-                perTestCounts[short] = TestCounts(passed: prev.passed, failed: prev.failed + 1, skipped: prev.skipped)
-            } else {
-                perTestCounts[short] = TestCounts(passed: prev.passed + 1, failed: prev.failed, skipped: prev.skipped)
-            }
-        }
-        for id in skippedTests where isFunction(id) {
-            let short = testName(id)
-            let prev = perTestCounts[short] ?? TestCounts(passed: 0, failed: 0, skipped: 0)
-            perTestCounts[short] = TestCounts(passed: prev.passed, failed: prev.failed, skipped: prev.skipped + 1)
-        }
-        var scan = EventScan(failedTests: failedTests, failed: failed, ended: ended, consumed: consumed)
-        scan.endedTests = endedTests
-        scan.skippedTests = skippedTests
-        scan.functions = functions
-        scan.perTestReach = perTestReach
-        scan.outsideTests = outsideTests
-        scan.testDurations = testDurations
-        scan.perTestCounts = perTestCounts
-        return scan
+        return scanner.scan
     }
 
     /// SwiftPM emits XCTest at the requested path (with --parallel) and Swift Testing at a suffixed path.

@@ -222,7 +222,7 @@ private struct SharedWorkerReply: Decodable {
             return nil
         }
         let nanos = nanoseconds(since: start)
-        let scan = try? TestEvidence.swiftTestingEvents(BoundedFileReader.read(path: events, cap: 64 << 20))
+        let scan = try? TestEvidence.swiftTestingEvents(path: events)
         return Run(passed: reply.passed, scan: scan, nanoseconds: nanos)
     }
 
