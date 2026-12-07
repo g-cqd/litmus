@@ -434,7 +434,10 @@ struct PhaseDTests {
         defer { try? FileManager.default.removeItem(atPath: workspace) }
         try FileManager.default.copyItem(atPath: fixture, toPath: workspace)
         try? FileManager.default.removeItem(atPath: workspace + "/ExampleApp.xcodeproj/xcshareddata")
-        let (path, targets, _) = try SynthesizedScheme.install(workspace: workspace, container: "ExampleApp.xcodeproj")
+        let (path, targets, _, _) = try SynthesizedScheme.install(
+            workspace: workspace,
+            container: "ExampleApp.xcodeproj"
+        )
         #expect(targets == ["ExampleAppTests"])
         #expect(path.hasSuffix("/ExampleApp.xcodeproj/xcshareddata/xcschemes/__LitmusAllUnitTests.xcscheme"))
         let schemes = XcodeSchemeReader.schemes(in: SourcePath.canonical(workspace + "/ExampleApp.xcodeproj"))
@@ -448,6 +451,23 @@ struct PhaseDTests {
             destination: "platform=iOS Simulator,name=Any"
         )
         try XcodeTestConfiguration.preflight(driver: driver, workspace: workspace)
+    }
+
+    /// The packages' test targets are in the scheme with the app's: without them, every mutant only they cover went without
+    /// coverage (bench all-targets, 2026-12-07: TripKit, WalletKit and FareKit, 74 of 145 mutants).
+    @Test func `the synthesized scheme tests the local packages' test targets too`() throws {
+        let transit = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+            .deletingLastPathComponent().appendingPathComponent("bench/Transit").path
+        let workspace = FileManager.default.temporaryDirectory.appendingPathComponent("litmus-pkg-\(UUID().uuidString)")
+            .path
+        defer { try? FileManager.default.removeItem(atPath: workspace) }
+        try FileManager.default.copyItem(atPath: transit, toPath: workspace)
+        try? FileManager.default.removeItem(atPath: workspace + "/Transit.xcodeproj/xcshareddata")
+        let scheme = try SynthesizedScheme.install(workspace: workspace, container: "Transit.xcworkspace")
+        #expect(Set(scheme.targets).isSuperset(of: ["TransitTests", "FareKitTests", "TripKitTests", "WalletKitTests"]))
+        #expect(scheme.outside.isEmpty && scheme.unreadable.isEmpty)
+        let written = try String(contentsOfFile: scheme.path, encoding: .utf8)
+        #expect(written.contains(#"ReferencedContainer = "container:Modules/TripKit""#))
     }
 
     @Test(.timeLimit(.minutes(10)))

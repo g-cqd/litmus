@@ -20,8 +20,14 @@ extension RunSession {
             )
             if !scheme.outside.isEmpty {
                 prepared.notes.append(
-                    "--all-test-targets left out workspace projects outside the copied root: "
+                    "--all-test-targets left out workspace projects and packages outside the copied root: "
                         + scheme.outside.joined(separator: ", ")
+                )
+            }
+            if !scheme.unreadable.isEmpty {
+                prepared.notes.append(
+                    "--all-test-targets could not read the test targets of these packages without running their "
+                        + "manifests; their tests are not in the scheme: " + scheme.unreadable.joined(separator: ", ")
                 )
             }
         }
