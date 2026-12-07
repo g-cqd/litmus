@@ -56,32 +56,40 @@ func withEventFIFO<T: Sendable>(
         throw LitmusFailure("mkfifo failed at \(fifoPath) (errno \(errno))")
     }
     defer { try? FileManager.default.removeItem(atPath: fifoPath) }
+    // Opening a FIFO blocks until its other end is open. The drainer used to open the read end so, and a child that never
+    // opened the write end (it failed to start, or exited before its first event) left that open blocked, and litmus with
+    // it: the unmutated run of a shard on the runner sat in open(2) until the bench ended it (2026-12-07). The read end
+    // is opened without waiting, and a write end of litmus's own is held while `body` runs, so the reader neither waits
+    // to open nor sees the stream end before the child writes; once `body` is done, closing it ends the stream when the
+    // child's writers have closed too.
+    let reading = fifoPath.withCString { cPath in unsafe open(cPath, O_RDONLY | O_NONBLOCK | O_CLOEXEC) }
+    guard reading >= 0 else { throw LitmusFailure("the event FIFO at \(fifoPath) cannot be opened (errno \(errno))") }
+    let holding = fifoPath.withCString { cPath in unsafe open(cPath, O_WRONLY | O_CLOEXEC) }
+    guard holding >= 0 else {
+        close(reading)
+        throw LitmusFailure("the event FIFO at \(fifoPath) cannot be held open (errno \(errno))")
+    }
+    _ = fcntl(reading, F_SETFL, fcntl(reading, F_GETFL) & ~O_NONBLOCK)
     FileManager.default.createFile(atPath: outputFile, contents: nil)
     let drainer = Task {
         await offPool {
-            guard let reader = FileHandle(forReadingAtPath: fifoPath),
-                let writer = FileHandle(forWritingAtPath: outputFile)
-            else { return }
-            defer {
-                try? reader.close()
-                try? writer.close()
-            }
+            let reader = FileHandle(fileDescriptor: reading, closeOnDealloc: true)
+            guard let writer = FileHandle(forWritingAtPath: outputFile) else { return }
+            defer { try? writer.close() }
             while let chunk = try? reader.read(upToCount: 65_536), !chunk.isEmpty {
                 try? writer.write(contentsOf: chunk)
             }
         }
     }
+    let result: Result<T, any Error>
     do {
-        let value = try await body()
-        await drainer.value
-        return value
+        result = .success(try await body())
     } catch {
-        // Ensure a blocked reader on an unopened FIFO wakes up if `body` threw before spawning the child.
-        let wake = fifoPath.withCString { cPath in unsafe open(cPath, O_WRONLY | O_NONBLOCK) }
-        if wake >= 0 { close(wake) }
-        await drainer.value
-        throw error
+        result = .failure(error)
     }
+    close(holding)
+    await drainer.value
+    return try result.get()
 }
 
 /// Runs a process while watching a Swift Testing event stream; on the first failing issue the run's monitor stops it
