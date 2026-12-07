@@ -230,6 +230,10 @@ private func run(
     let base = try source.map(fixture) ?? fixture()
     let driver = try BuildDriver(root: base.path + "/input", scheme: nil, destination: nil)
     var options = options()
+    // The executor is a fake: the real disk's free space is not these tests' to read. With the default floor, a runner low
+    // on disk stopped them before any build (litmus's tag run under the address sanitizer, 2026-12-07); the disk test sets
+    // its own floor.
+    options.minimumFreeDiskMiB = 0
     configure(&options)
     let artifact = try await MutationRunner(executor: executor).run(
         driver: driver,
@@ -1060,6 +1064,10 @@ private func runIn(
 ) async throws -> (RunArtifact, FakeExecutor) {
     let executor = FakeExecutor()
     var options = options()
+    // The executor is a fake: the real disk's free space is not these tests' to read. With the default floor, a runner low
+    // on disk stopped them before any build (litmus's tag run under the address sanitizer, 2026-12-07); the disk test sets
+    // its own floor.
+    options.minimumFreeDiskMiB = 0
     configure(&options)
     let artifact = try await MutationRunner(executor: executor).run(
         driver: try BuildDriver(root: base.path + "/input", scheme: nil, destination: nil),

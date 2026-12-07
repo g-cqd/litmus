@@ -76,7 +76,19 @@ final class StopRule: Sendable {
         while !FileManager.default.fileExists(atPath: url.path), url.pathComponents.count > 1 {
             url.deleteLastPathComponent()
         }
-        let values = try? url.resourceValues(forKeys: [.volumeAvailableCapacityForImportantUsageKey])
-        return values?.volumeAvailableCapacityForImportantUsage
+        // The larger of what the volume would free for important use and what is free now: the first counts purgeable
+        // space, but a CI runner can report it as 0 with gigabytes free, and the run stopped before any build on the floor
+        // (litmus's own tag run under the address sanitizer, 2026-12-07).
+        let values = try? url.resourceValues(forKeys: [
+            .volumeAvailableCapacityForImportantUsageKey, .volumeAvailableCapacityKey,
+        ])
+        let important = values?.volumeAvailableCapacityForImportantUsage
+        let free = values?.volumeAvailableCapacity.map(Int64.init)
+        switch (important, free) {
+        case (nil, nil): return nil
+        case (let important?, nil): return important
+        case (nil, let free?): return free
+        case (let important?, let free?): return max(important, free)
+        }
     }
 }
