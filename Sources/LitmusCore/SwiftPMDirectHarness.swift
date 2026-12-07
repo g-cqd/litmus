@@ -22,6 +22,17 @@ public struct SwiftPMDirectHarness<Executor: ProcessExecutor>: TestHarness {
         public let testingHelper: String
         public let frameworks: String
         public let libraries: String
+
+        /// The frameworks a test bundle loads from the platform, as `swift test` sets `DYLD_FRAMEWORK_PATH`: the
+        /// platform's public frameworks and its private ones. XCTest's support library loads `XCTestCore` from the private
+        /// ones, and with only the public ones every bundle whose tests use XCTest failed to load ("Library not loaded:
+        /// @rpath/XCTestCore.framework") wherever no rpath of the toolchain's found it: the benchmark's runner with Xcode
+        /// 26.6, where TripKit's unmutated suite trapped in swiftpm-testing-helper and none of its mutants ran
+        /// (2026-12-07).
+        static func frameworkSearchPath(platform: String) -> String {
+            [platform + "/Developer/Library/Frameworks", platform + "/Developer/Library/PrivateFrameworks"]
+                .joined(separator: ":")
+        }
     }
 
     let executor: Executor

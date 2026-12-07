@@ -90,7 +90,7 @@ extension MutationRunner {
             toolchain: .init(
                 xctest: xctest,
                 testingHelper: helper,
-                frameworks: platform + "/Developer/Library/Frameworks",
+                frameworks: SwiftPMDirectHarness<Executor>.Toolchain.frameworkSearchPath(platform: platform),
                 libraries: platform + "/Developer/usr/lib"
             ),
             workspace: driver.executionDirectory(workspace: workspace),
