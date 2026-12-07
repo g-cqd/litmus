@@ -27,7 +27,7 @@ struct TestFrameworkPathTests {
     }
 
     @Test(.timeLimit(.minutes(10)))
-    func `the framework search path is swift test's, the platform's public and private frameworks`() throws {
+    func `the framework search path is swift test's, the platform's public and private frameworks`() async throws {
         let root = FileManager.default.temporaryDirectory.appendingPathComponent("litmus-dyld-\(UUID().uuidString)")
             .path
         defer { try? FileManager.default.removeItem(atPath: root) }
@@ -53,10 +53,13 @@ struct TestFrameworkPathTests {
             )
             try Data(text.utf8).write(to: url)
         }
-        let output = try Self.run(["swift", "test"], in: root)
+        // Off the cooperative pool: swift test takes a while, and a test holding one of its threads that long starves the
+        // others (the FIFO tests timed out behind it on CI's three-core runner).
+        let output = try await offPool { Result { try Self.run(["swift", "test"], in: root) } }.get()
         let line = try #require(output.split(separator: "\n").first { $0.hasPrefix("FRAMEWORKS=") }, "\(output)")
         let fromSwiftTest = String(line.dropFirst("FRAMEWORKS=".count))
-        let platform = try Self.run(["xcrun", "--show-sdk-platform-path"], in: root)
+        let platform = try await offPool { Result { try Self.run(["xcrun", "--show-sdk-platform-path"], in: root) } }
+            .get()
             .trimmingCharacters(in: .whitespacesAndNewlines)
         let fromLitmus = SwiftPMDirectHarness<BoundedExecutor>.Toolchain.frameworkSearchPath(platform: platform)
         #expect(fromLitmus == fromSwiftTest)

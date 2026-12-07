@@ -71,16 +71,22 @@ func withEventFIFO<T: Sendable>(
     }
     _ = fcntl(reading, F_SETFL, fcntl(reading, F_GETFL) & ~O_NONBLOCK)
     FileManager.default.createFile(atPath: outputFile, contents: nil)
-    let drainer = Task {
-        await offPool {
-            let reader = FileHandle(fileDescriptor: reading, closeOnDealloc: true)
-            guard let writer = FileHandle(forWritingAtPath: outputFile) else { return }
-            defer { try? writer.close() }
+    // The drainer reads on a thread of its own, started here: a task needs a thread of the cooperative pool to start (one
+    // per core), and when other work blocked them all, the drainer had not started when the child wrote, nor when the run
+    // ended (three FIFO tests at once on CI's three-core runner, each 74 s, 2026-12-07).
+    let (drained, finished) = AsyncStream<Never>.makeStream()
+    let drainer = Thread {
+        let reader = FileHandle(fileDescriptor: reading, closeOnDealloc: true)
+        if let writer = FileHandle(forWritingAtPath: outputFile) {
             while let chunk = try? reader.read(upToCount: 65_536), !chunk.isEmpty {
                 try? writer.write(contentsOf: chunk)
             }
+            try? writer.close()
         }
+        finished.finish()
     }
+    drainer.name = "litmus event FIFO"
+    drainer.start()
     let result: Result<T, any Error>
     do {
         result = .success(try await body())
@@ -88,7 +94,7 @@ func withEventFIFO<T: Sendable>(
         result = .failure(error)
     }
     close(holding)
-    await drainer.value
+    for await _ in drained {}
     return try result.get()
 }
 
