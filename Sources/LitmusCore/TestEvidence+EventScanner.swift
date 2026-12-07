@@ -58,9 +58,7 @@ extension TestEvidence {
             consumed += line.count + 1
             guard !line.isEmpty else { return }
             if let key = Self.reachKey(line) {
-                if counted.insert(key).inserted {
-                    reached(String(decoding: line.dropFirst(Self.reachOpening.count).prefix(16), as: UTF8.self))
-                }
+                if counted.insert(key).inserted { reached(Self.hexadecimal(key)) }
                 return
             }
             let root = try AemiJSON.parse(Array(line)).root
@@ -90,6 +88,12 @@ extension TestEvidence {
                 }
             }
             return key
+        }
+
+        /// `key` as the 16 lowercase hexadecimal digits a reach line names it by.
+        private static func hexadecimal(_ key: UInt64) -> String {
+            let digits = String(key, radix: 16)
+            return String(repeating: "0", count: 16 - digits.count) + digits
         }
 
         /// The tests running changed: the last one's name is kept, and what was counted under the one before is not.

@@ -187,11 +187,15 @@ public struct SwiftPMDirectHarness<Executor: ProcessExecutor>: TestHarness {
                         ] + filters
                     )
                 }
-                if let output { try writeLog(output, path: "\(logs)/\(stem).log") }
-                evidence += ["logs/\(stem).events.jsonl", "logs/\(stem).log"]
-                let scan = try? TestEvidence.swiftTestingEvents(path: events)
-                if let scan { scans.append(scan) }
-                failing += (scan?.failedTests ?? []).map(testName).sorted()
+                let scan = try keepRunEvidence(
+                    output,
+                    stem: stem,
+                    events: events,
+                    logs: logs,
+                    evidence: &evidence,
+                    scans: &scans,
+                    failing: &failing
+                )
                 if stopped { return result(.failed, nil, "Swift Testing recorded a failing issue (stopped early)") }
                 guard let output else { return result(.unusable, nil, "Swift Testing produced no process result") }
                 if output.timedOut { return result(.timedOut, nil, "Swift Testing exceeded \(request.deadline) s") }

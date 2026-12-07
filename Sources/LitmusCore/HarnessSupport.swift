@@ -69,6 +69,25 @@ func utf8Suffix(_ bytes: some Collection<UInt8>, _ count: Int) -> String {
     return String(decoding: all[start...], as: UTF8.self)
 }
 
+/// What a direct harness keeps of one test run: its log, its event stream named as evidence, its scan and the tests the scan
+/// saw fail. Returns the scan, nil when the stream does not read.
+func keepRunEvidence(
+    _ output: ProcessOutput?,
+    stem: String,
+    events: String,
+    logs: String,
+    evidence: inout [String],
+    scans: inout [TestEvidence.EventScan],
+    failing: inout [String]
+) throws -> TestEvidence.EventScan? {
+    if let output { try writeLog(output, path: "\(logs)/\(stem).log") }
+    evidence += ["logs/\(stem).events.jsonl", "logs/\(stem).log"]
+    let scan = try? TestEvidence.swiftTestingEvents(path: events)
+    if let scan { scans.append(scan) }
+    failing += (scan?.failedTests ?? []).map(testName).sorted()
+    return scan
+}
+
 func writeLog(_ result: ProcessOutput, path: String) throws {
     let header = "exit=\(result.exitStatus) timeout=\(result.timedOut) truncated=\(result.truncated)\n--- stdout ---\n"
     let bytes = Array(header.utf8) + result.stdout + Array("\n--- stderr ---\n".utf8) + result.stderr

@@ -15,6 +15,8 @@ struct TestFrameworkPathTests {
         process.executableURL = URL(fileURLWithPath: "/usr/bin/env")
         process.arguments = arguments
         process.currentDirectoryURL = URL(fileURLWithPath: directory)
+        // Without what this test's own run was given: `swift test` adds to an inherited path (CI's runner, 2026-12-07).
+        process.environment = ProcessInfo.processInfo.environment.filter { !$0.key.hasPrefix("DYLD_") }
         let output = Pipe()
         process.standardOutput = output
         process.standardError = output
