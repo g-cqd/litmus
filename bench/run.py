@@ -116,6 +116,31 @@ def signal_step(root: int, sig: int) -> bool:
     return sent
 
 
+def record_stuck(root: int, log: Path, sink) -> None:
+    """Before a stuck step is ended: its processes, and what each was doing (macOS `sample`, two seconds each), written
+    beside its log so they are kept with it. A step that stops writing on a runner and not on a machine at hand is found
+    only so (litmus/shards, 2026-11-30 and 2026-12-07)."""
+    pids = sorted(step_processes(root))
+    if not pids:
+        return
+    listing = subprocess.run(
+        ["ps", "-o", "pid,ppid,stat,etime,command", "-p", ",".join(map(str, pids))],
+        capture_output=True,
+        text=True,
+    )
+    sink.write(("[bench] the step's processes:\n" + listing.stdout).encode())
+    if sys.platform != "darwin" or shutil.which("sample") is None:
+        return
+    for pid in pids:
+        target = log.parent / f"{log.stem}-stuck-{pid}.txt"
+        try:
+            subprocess.run(["sample", str(pid), "2", "-file", str(target)], capture_output=True, timeout=30)
+        except (OSError, subprocess.TimeoutExpired):
+            continue
+        if target.exists():
+            sink.write(f"[bench] sampled {pid}: {target.name}\n".encode())
+
+
 def newest_change(paths: list[Path], cap: int = 20000) -> float:
     """The latest modification time under `paths`, looking at no more than `cap` entries."""
     newest, seen = 0.0, 0
@@ -237,6 +262,7 @@ def run_step(
                 status = "idle-timeout"
             if status:
                 sink.write(f"\n[bench] {status}: ending the process group after {now - start:.0f} s\n".encode())
+                record_stuck(pgid, log, sink)
                 for sig, grace in ((signal.SIGTERM, 15), (signal.SIGKILL, 5)):
                     if not signal_step(pgid, sig):
                         break
