@@ -86,6 +86,23 @@ let processTokenVariable = "LITMUS_PROCESS_TOKEN"
 public struct BoundedExecutor: ProcessExecutor {
     public init() {}
 
+    /// Names the variables a subject's commands keep beyond those that select a toolchain, comma-separated: what its
+    /// manifest reads, such as a type-check budget a CI job raises. The variable itself is kept, so litmus's own child
+    /// processes pass the list on. The loader's (`DYLD_*`, `LD_*`) are never kept.
+    public static let keepEnvironmentVariable = "LITMUS_KEEP_ENVIRONMENT"
+
+    /// The variables a command keeps from `source`: those that select a toolchain, and those `source` names in
+    /// ``keepEnvironmentVariable``.
+    static func keptKeys(_ source: [String: String]) -> Set<String> {
+        let named = (source[keepEnvironmentVariable] ?? "").split(separator: ",")
+            .map { $0.trimmingCharacters(in: .whitespaces) }
+            .filter { name in
+                !name.isEmpty && !name.hasPrefix("DYLD_") && !name.hasPrefix("LD_")
+                    && name.allSatisfy { $0 == "_" || ($0.isASCII && ($0.isLetter || $0.isNumber)) }
+            }
+        return BoundedProcess.EnvironmentPolicy.toolchain.keys.union(named).union([keepEnvironmentVariable])
+    }
+
     public func execute(
         _ command: ToolCommand,
         directory: String,
@@ -100,10 +117,11 @@ public struct BoundedExecutor: ProcessExecutor {
         options.memoryLimitBytes = supervision.memoryLimitBytes
         options.sampling = supervision.sampling
         options.priority = supervision.background ? .background : .inherited
+        let source = ProcessInfo.processInfo.environment
         let env = BoundedProcess.environment(
-            .toolchain,
+            .scrubbedAdding(Self.keptKeys(source)),
             overrides: environment,
-            source: ProcessInfo.processInfo.environment
+            source: source
         )
         var monitor: (@Sendable (BoundedProcess.ProcessControl) async -> Void)?
         if let watch = supervision.monitor {
