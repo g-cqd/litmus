@@ -31,6 +31,11 @@ on:
       runner:
         description: macOS runner label
         default: macos-26
+      litmus-source:
+        description: litmus from its latest release, or built from this run's commit (checkout) to benchmark a fix
+        type: choice
+        options: [release, checkout]
+        default: release
 
 permissions:
   contents: read
@@ -100,6 +105,7 @@ jobs:
         env:
           TOOLS: ${{ needs.plan.outputs.tools }}
           GITHUB_TOKEN: ${{ github.token }}
+          LITMUS_SOURCE: ${{ inputs.litmus-source || 'release' }}
         run: |
           mkdir -p "$RUNNER_TEMP/tools"
           # Paths relative to the tools directory: each cell unpacks it elsewhere.

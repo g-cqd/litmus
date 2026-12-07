@@ -8,6 +8,8 @@
 #
 # A release that publishes a .sha256 next to its archive is checked against it; otherwise the archive's SHA-256 is
 # recorded as downloaded. A source build resolves exactly the dependencies its Package.resolved pins.
+# LITMUS_SOURCE=checkout builds litmus from the checkout this script is in instead of its latest release, with what the
+# release ships beside the binary: a fix is benchmarked before it is released.
 # Build output goes to stderr: stdout is only the environment. Either way, PREFIX/versions.tsv lists tool, release tag, asset, SHA-256 and how it was
 # checked. GITHUB_TOKEN, when set, authenticates the GitHub API calls (CI's rate limit).
 set -euo pipefail
@@ -118,7 +120,32 @@ build() {
     echo "export $variable='$home/$product'"
 }
 
-install litmus g-cqd/litmus 'litmus-.*-macos-arm64\.tar\.gz' litmus LITMUS_BIN
+# install_checkout <id> <environment variable>: the checkout's own litmus, built in release with its pinned dependencies.
+install_checkout() {
+    local id="$1" variable="$2"
+    [[ "$tools" == *",$id,"* ]] || return 0
+    local root home commit bin
+    root="$(cd "$here/.." && pwd)"
+    commit="$(git -C "$root" rev-parse HEAD)"
+    home="$prefix/$id-checkout-${commit:0:12}"
+    if [ ! -x "$home/litmus" ]; then
+        echo "install-tools: building $id from the checkout ${commit:0:12}…" >&2
+        (cd "$root" && swift build -c release --product litmus --force-resolved-versions) >&2
+        bin="$(cd "$root" && swift build -c release --show-bin-path)"
+        mkdir -p "$home"
+        cp "$bin/litmus" "$home/litmus"
+        # What the release archive ships beside the binary: the dylibs it loads from its own directory.
+        find "$bin" -maxdepth 1 -name '*.dylib' -exec cp {} "$home/" \;
+    fi
+    printf '%s\t%s\t%s\t%s\t%s\n' "$id" "checkout ${commit:0:12}" "-" "-" "built from the checkout" >> "$versions"
+    echo "export $variable='$home/litmus'"
+}
+
+if [ "${LITMUS_SOURCE:-release}" = checkout ]; then
+    install_checkout litmus LITMUS_BIN
+else
+    install litmus g-cqd/litmus 'litmus-.*-macos-arm64\.tar\.gz' litmus LITMUS_BIN
+fi
 install smt ericodx/swift-mutation-testing 'swift-mutation-testing-.*-macos\.tar\.gz' swift-mutation-testing SMT_BIN
 install muter muter-mutation-testing/muter 'muter-.*-macos-.*\.tar\.gz' muter MUTER_BIN
 install xcmutate RyoHirota68/xcmutate 'xcmutate-.*-macos-.*\.tar\.gz' xcmutate XCMUTATE_BIN
