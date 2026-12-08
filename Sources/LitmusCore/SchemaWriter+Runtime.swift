@@ -28,6 +28,11 @@ extension SchemaWriter {
                 \(atUnsafe)@_silgen_name("write") nonisolated private func \(symbol)_write(_ fd: Swift.Int32, _ buf: Swift.UnsafeRawPointer, _ nbyte: Swift.Int) -> Swift.Int
                 \(atUnsafe)@_silgen_name("os_unfair_lock_lock") nonisolated private func \(symbol)_lock(_ lock: Swift.UnsafeMutablePointer<Swift.UInt32>)
                 \(atUnsafe)@_silgen_name("os_unfair_lock_unlock") nonisolated private func \(symbol)_unlock(_ lock: Swift.UnsafeMutablePointer<Swift.UInt32>)
+                \(atUnsafe)@_silgen_name("__error") nonisolated private func \(symbol)_errnoLocation() -> Swift.UnsafeMutablePointer<Swift.Int32>
+                /// The program's errno, kept across an evaluation: the runtime's own calls set it, between a call of the
+                /// program's and its read of errno (`if mkdir(path, 0o700) != 0, errno != EEXIST`).
+                nonisolated private func \(symbol)_errno() -> Swift.Int32 { \(kwUnsafe)\(symbol)_errnoLocation().pointee }
+                nonisolated private func \(symbol)_setErrno(_ value: Swift.Int32) { \(kwUnsafe)\(symbol)_errnoLocation().pointee = value }
                 \(atUnsafe)@_silgen_name("mmap") nonisolated private func \(symbol)_mmap(_ address: Swift.UnsafeMutableRawPointer?, _ length: Swift.Int, _ protection: Swift.Int32, _ flags: Swift.Int32, _ fd: Swift.Int32, _ offset: Swift.Int64) -> Swift.UnsafeMutableRawPointer?
                 nonisolated private func \(symbol)_env(_ key: Swift.StaticString) -> Swift.String? {
                     key.withUTF8Buffer { buffer in
@@ -153,6 +158,8 @@ extension SchemaWriter {
             /// Whether mutant `id` (shared-control slot `slot`) is active. One declaration per file, whatever its mutants:
             /// see `SchemaWriter.Switches`. `@usableFromInline` so that a mutant inside `@inlinable` code can call it.
             @usableFromInline nonisolated internal func \(symbol)_check(_ id: Swift.UInt64, _ slot: Swift.Int) -> Swift.Bool {
+                let errno = \(symbol)_errno()
+                defer { \(symbol)_setErrno(errno) }
                 if \(symbol)_tracks {
                     let digits = Swift.String(id, radix: 16)
                     _ = \(symbol)_reach(Swift.String(repeating: "0", count: 16 - digits.count) + digits)
