@@ -308,7 +308,9 @@ import Testing
     }
 
     #if os(macOS)
-        @Test(.timeLimit(.minutes(2))) func `rendered Phase E2 schemas typecheck under Swift 6`() async throws {
+        // These three compile schemas with swiftc, in processes of their own: under the thread sanitizer on a CI runner they
+        // took 65, 100 and 98 s (v1.5.10's tag run) and 86, over 120 and 141 s (v1.5.11's), the runner's load more than theirs.
+        @Test(.timeLimit(.minutes(4))) func `rendered Phase E2 schemas typecheck under Swift 6`() async throws {
             let source = """
                 struct Sample {
                     var items: [Int]
@@ -350,7 +352,7 @@ import Testing
             }
         }
 
-        @Test(.timeLimit(.minutes(2)))
+        @Test(.timeLimit(.minutes(4)))
         func `weaken-capture and remove-defer schemas preserve baseline semantics and inject faults when active`()
             async throws
         {
@@ -421,7 +423,7 @@ import Testing
             #expect(try await run(active: weakSite.id) == "during=body;after=body,deferred\nleaked=true")
         }
 
-        @Test(.timeLimit(.minutes(2)))
+        @Test(.timeLimit(.minutes(4)))
         func `TypeOracle resolves cross-declaration collection USRs from an index store and schemas typecheck`()
             async throws
         {
