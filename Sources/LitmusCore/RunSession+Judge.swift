@@ -1,3 +1,4 @@
+internal import Contracts
 internal import Foundation
 internal import ProjectModel
 internal import SourceCorpus
@@ -15,7 +16,7 @@ extension RunSession {
     /// Flaky tests: the unmutated suite, repeated; a test failing in any repetition would make a kill that is not the
     /// mutant's (the fcheck pilot's timing test), so it is left out of every later run.
     /// Proof: part of hypothesis `Narrowing.Inert` (proofs/Litmus/Narrowing.lean), which assumes deterministic tests.
-    // @fc:proof establishes lean:Litmus.Narrowing.Inert
+    @Proof(.establishes, .lean("Litmus.Narrowing.Inert"))
     func removeFlakyTests(_ run: inout BaselineRun, singlePassReach: Bool) async throws -> [String] {
         if run.harness.controlsSwiftTesting, let nightly, let known = nightly.policy?.flakyTests {
             // The nightly's flaky tests, its probe not repeated (t49): a test that became flaky since is caught only

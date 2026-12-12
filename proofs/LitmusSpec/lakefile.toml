@@ -1,0 +1,5 @@
+name = "LitmusSpec"
+defaultTargets = ["LitmusSpec"]
+
+[[lean_lib]]
+name = "LitmusSpec"

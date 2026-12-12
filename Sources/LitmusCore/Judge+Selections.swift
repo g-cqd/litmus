@@ -1,4 +1,5 @@
 internal import AemiRuntime
+internal import Contracts
 internal import Foundation
 
 extension Judge {
@@ -9,9 +10,9 @@ extension Judge {
     /// The hypothesis `hU` of `Narrowing.narrowed_kill_genuine` (proofs/Litmus/Narrowing.lean): a narrowed kill comes from a
     /// run that passes without the mutant. A single pass sees the reaching tests run together with every other test;
     /// alone, a suite can fail on its own (it relied on another's state), and a failure there is not the mutant's.
-    // @fc:proof establishes lean:Litmus.Narrowing.narrowed_kill_genuine
     /// - Parameter alreadyVerified: test sets (as sorted arrays) that already passed a counted control run without any
     ///   mutant active in this session; skipped here and updated with every newly passing set.
+    @Proof(.establishes, .lean("Litmus.Narrowing.narrowed_kill_genuine"))
     mutating func controlSelections(
         _ covered: [Mutation],
         name: String,

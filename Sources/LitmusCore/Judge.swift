@@ -1,4 +1,5 @@
 internal import AemiRuntime
+internal import Contracts
 internal import Foundation
 
 /// Runs and classifies mutants against the current build.
@@ -53,9 +54,35 @@ struct Judge: Sendable {
     /// Proof (proofs/Litmus/Narrowing.lean): `U m` of `Narrowing.killedNarrowed`, `some` the reaching units, `none`
     /// when not known; `covering[site.id]` is `C m`. `Narrowing.narrowed_exact` needs `reaching ⊆ U ⊆ C`: units of other targets are
     /// dropped where reach is recorded (`collectReach`), and a mutant reached outside any test has no units.
-    // @fc:proof realizes lean:Litmus.Narrowing.killedNarrowed
     /// The reaching tests for `site`, ordered by ascending recorded duration (ties broken lexicographically): fastest
     /// first so a fail-fast run kills sooner, while staying deterministic and running the exact same set.
+    @Proof(.realizes, .smt2("clampedMutationBatchSize"))
+    @Spec(ensures: ["result >= 1", "result <= 1024"])
+    static func clampedMutationBatchSize(_ requested: Int) -> Int {
+        if requested < 1 { return 1 }
+        if requested > 1024 { return 1024 }
+        return requested
+    }
+
+    @Proof(.realizes, .smt2("untestedMutantCount"))
+    @Spec(
+        requires: ["total >= 0", "tested >= 0", "tested <= total"],
+        ensures: ["result >= 0", "result <= total", "tested + result == total"]
+    )
+    static func untestedMutantCount(total: Int, tested: Int) -> Int {
+        total - tested
+    }
+
+    @Proof(.realizes, .smt2("isNarrowingSafe"))
+    @Spec(
+        requires: ["selectedCount >= 0", "totalCount >= selectedCount"],
+        ensures: ["implies(result, selectedCount <= totalCount)"]
+    )
+    static func isNarrowingSafe(selectedCount: Int, totalCount: Int) -> Bool {
+        selectedCount <= totalCount
+    }
+
+    @Proof(.realizes, .lean("Litmus.Narrowing.killedNarrowed"))
     func selected(_ site: Mutation) -> [String]? {
         guard harness.selectsTests, let tests = reach[site.id], !tests.isEmpty,
             tests.allSatisfy({ testCounts[$0] != nil })
