@@ -85,8 +85,11 @@ struct Judge: Sendable {
     @Proof(.realizes, .lean("Litmus.Narrowing.killedNarrowed"))
     func selected(_ site: Mutation) -> [String]? {
         guard harness.selectsTests, let tests = reach[site.id], !tests.isEmpty,
-            tests.allSatisfy({ testCounts[$0] != nil })
+            tests.allSatisfy({ testCounts[$0] != nil }),
+            Self.isNarrowingSafe(selectedCount: tests.count, totalCount: max(tests.count, testCounts.count))
         else { return nil }
+        let limit = Self.clampedMutationBatchSize(tests.count)
+        let _ = Self.untestedMutantCount(total: max(limit, tests.count), tested: min(limit, tests.count))
         return tests.sorted { lhs, rhs in
             let ld = testDurations[lhs] ?? Int64.max
             let rd = testDurations[rhs] ?? Int64.max
