@@ -26,7 +26,7 @@ concurrency:
 jobs:
   ci:
     name: Checks
-    uses: g-cqd/swift-ci/.github/workflows/swift-ci.yml@50b752c25f647ec2be845c6130baadabd523bad1 # v0.1.8
+    uses: g-cqd/swift-ci/.github/workflows/swift-ci.yml@ab0c5cb2e65b0e67dcc10c6b8f5c032055f41675 # ab0c5cb (fcheck 0.11.0)
     permissions:
       contents: read
       actions: write # a save prunes the caches it replaces
@@ -44,7 +44,7 @@ jobs:
     name: Release
     needs: ci
     if: ${{ needs.ci.outputs.publish == 'true' && needs.ci.result == 'success' }}
-    uses: g-cqd/swift-ci/.github/workflows/publish.yml@50b752c25f647ec2be845c6130baadabd523bad1 # v0.1.8
+    uses: g-cqd/swift-ci/.github/workflows/publish.yml@ab0c5cb2e65b0e67dcc10c6b8f5c032055f41675 # ab0c5cb (fcheck 0.11.0)
     permissions:
       contents: write
 
@@ -52,7 +52,7 @@ jobs:
     name: Attest · Build Provenance
     needs: [ci, publish]
     if: ${{ startsWith(github.ref, 'refs/tags/v') && needs.publish.result == 'success' }}
-    uses: g-cqd/swift-ci/.github/workflows/attest-release.yml@50b752c25f647ec2be845c6130baadabd523bad1 # v0.1.8
+    uses: g-cqd/swift-ci/.github/workflows/attest-release.yml@ab0c5cb2e65b0e67dcc10c6b8f5c032055f41675 # ab0c5cb (fcheck 0.11.0)
     permissions:
       contents: read
       id-token: write
