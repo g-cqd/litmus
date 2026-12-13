@@ -1,3 +1,5 @@
+internal import Contracts
+
 /// Numeric limits on a run's mutation score, judged after the run.
 ///
 /// An unresolved mutant (an infrastructure error, a mutant not run outside a budget) always fails a run, so there is no
@@ -51,12 +53,22 @@ public struct QualityGate: Sendable {
         failures(for: Measured(artifact), baseline: baseline.map(Measured.init))
     }
 
+    /// Whether a run decided at least one mutant (`detected + undetected > 0`) without overflow.
+    @Proof(.realizes, .smt2("hasMeasuredMutants"))
+    @Spec(
+        requires: ["detected >= 0 && detected <= 1_000_000_000", "undetected >= 0 && undetected <= 1_000_000_000"],
+        ensures: ["implies(result, detected + undetected > 0)"]
+    )
+    static func hasMeasuredMutants(detected: Int, undetected: Int) -> Bool {
+        detected + undetected > 0
+    }
+
     func failures(for run: Measured, baseline: Measured?) -> [String] {
         guard !isEmpty else { return [] }
         let score = run.score
         var failures: [String] = []
         // A run that decided nothing (no site in scope, or only unviable ones) has no score to judge.
-        let measured = score.detected + score.undetected > 0
+        let measured = Self.hasMeasuredMutants(detected: score.detected, undetected: score.undetected)
         if score.unresolved > 0 {
             failures.append("\(score.unresolved) mutant(s) have no resolved verdict, so there is no score to judge")
             return failures

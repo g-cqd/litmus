@@ -1,3 +1,4 @@
+internal import Contracts
 internal import Foundation
 internal import Synchronization
 
@@ -47,7 +48,8 @@ final class StopRule: Sendable {
             found = Stop(kind: "time", reason: "the time budget (\(budgetSeconds) s) ran out")
         } else if floorBytes > 0 {
             for path in paths {
-                guard let available = free(path), available < floorBytes else { continue }
+                guard let available = free(path), Self.isBelowDiskFloor(available: available, floorBytes: floorBytes)
+                else { continue }
                 found = Stop(
                     kind: "disk",
                     reason: "the disk of \(path) had \(Self.mebibytes(available)) MiB free, under the "
@@ -66,7 +68,23 @@ final class StopRule: Sendable {
     /// The stop that held, if any: for notes after the work.
     var stop: Stop? { stopped.withLock { $0 } }
 
-    static func mebibytes(_ bytes: Int64) -> Int64 { bytes / (1 << 20) }
+    /// Checks whether free disk space `available` violates a positive `floorBytes` threshold.
+    @Proof(.realizes, .smt2("isBelowDiskFloor"))
+    @Spec(
+        requires: ["available >= 0", "floorBytes >= 0"],
+        ensures: ["implies(result, floorBytes > 0 && available < floorBytes)"]
+    )
+    static func isBelowDiskFloor(available: Int64, floorBytes: Int64) -> Bool {
+        floorBytes > 0 && available < floorBytes
+    }
+
+    /// Converts a non-negative byte count into whole mebibytes without overflow.
+    @Proof(.realizes, .smt2("mebibytes"))
+    @Spec(
+        requires: ["bytes >= 0"],
+        ensures: ["result >= 0", "result <= bytes"]
+    )
+    static func mebibytes(_ bytes: Int64) -> Int64 { bytes / 1_048_576 }
 
     /// The bytes available on the volume of `path`, for important use (what the system frees for it included); nil when
     /// it cannot be read.

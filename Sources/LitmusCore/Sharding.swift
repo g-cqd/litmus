@@ -1,3 +1,4 @@
+internal import Contracts
 internal import Foundation
 
 /// How `--shard` divides a plan (`--shard-strategy`).
@@ -16,8 +17,15 @@ public struct ShardSelection: Sendable, Equatable {
     public let count: Int
     public var strategy = ShardStrategy.module
 
+    /// Validates a 1-based shard selection `index / count` within `1 ... 1024`.
+    @Proof(.realizes, .smt2("isValidShardSelection"))
+    @Spec(ensures: ["implies(result, index >= 1 && index <= count && count >= 1 && count <= 1024)"])
+    static func isValidShardSelection(index: Int, count: Int) -> Bool {
+        count >= 1 && count <= 1024 && index >= 1 && index <= count
+    }
+
     public init(index: Int, count: Int) throws {
-        guard (1...1024).contains(count), (1...count).contains(index) else {
+        guard Self.isValidShardSelection(index: index, count: count) else {
             throw LitmusFailure("--shard must be k/n with 1 ≤ k ≤ n ≤ 1024")
         }
         self.index = index
@@ -63,14 +71,35 @@ enum Sharding {
         strategy == .mutant ? mutation.id : unit(of: mutation.path)
     }
 
+    /// Enforces a 100 ms lower floor on a mutant's recorded nanosecond cost.
+    @Proof(.realizes, .smt2("floorDurationNanos"))
+    @Spec(
+        requires: ["nanos >= 0"],
+        ensures: ["result >= 100_000_000", "result >= nanos"]
+    )
+    static func floorDurationNanos(_ nanos: Int64) -> Int64 {
+        nanos < 100_000_000 ? 100_000_000 : nanos
+    }
+
+    /// Converts accumulated nanosecond unit cost into milliseconds with a 100 ms floor.
+    @Proof(.realizes, .smt2("unitCostMilliseconds"))
+    @Spec(
+        requires: ["nanos >= 0", "nanos <= 1_000_000_000_000_000"],
+        ensures: ["result >= 100"]
+    )
+    static func unitCostMilliseconds(_ nanos: Int64) -> Int64 {
+        let millis = nanos / 1_000_000
+        return millis < 100 ? 100 : millis
+    }
+
     /// Historical cost per unit (milliseconds, floor 100 ms per unit) from a prior run artifact.
     static func unitCosts(from prior: RunArtifact?, _ strategy: ShardStrategy = .module) -> [String: Int] {
         guard let prior, !prior.results.isEmpty else { return [:] }
         var nanosByUnit: [String: Int64] = [:]
         for result in prior.results {
-            nanosByUnit[unit(of: result.mutation, strategy), default: 0] += max(result.nanoseconds, 100_000_000)
+            nanosByUnit[unit(of: result.mutation, strategy), default: 0] += floorDurationNanos(result.nanoseconds)
         }
-        return nanosByUnit.mapValues { max(100, Int($0 / 1_000_000)) }
+        return nanosByUnit.mapValues { Int(unitCostMilliseconds($0)) }
     }
 
     /// The units of each shard: heaviest unit first (historical runtime when `unitCosts` is non-empty, else mutant

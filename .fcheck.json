@@ -10,7 +10,13 @@
       "lean:Litmus.Narrowing.detecting_run_meets_covering",
       "lean:Litmus.Narrowing.narrowed_exact",
       "smt2:clampedMutationBatchSize",
+      "smt2:floorDurationNanos",
+      "smt2:hasMeasuredMutants",
+      "smt2:isBelowDiskFloor",
       "smt2:isNarrowingSafe",
+      "smt2:isValidShardSelection",
+      "smt2:mebibytes",
+      "smt2:unitCostMilliseconds",
       "smt2:untestedMutantCount"
     ]
   }

@@ -59,4 +59,112 @@ theorem isNarrowingSafe_spec (selectedCount : Int64) (totalCount : Int64) :
   unfold isNarrowingSafe_pre isNarrowingSafe_post isNarrowingSafe
   bv_decide
 
+/-- Precondition of `QualityGate.hasMeasuredMutants(detected:undetected:)`. -/
+def hasMeasuredMutants_pre (detected : Int64) (undetected : Int64) : Prop :=
+  ((detected ≥ 0) ∧ (detected ≤ 1_000_000_000)) ∧ ((undetected ≥ 0) ∧ (undetected ≤ 1_000_000_000))
+
+/-- Postcondition of `QualityGate.hasMeasuredMutants(detected:undetected:)`. -/
+def hasMeasuredMutants_post (detected : Int64) (undetected : Int64) (result : Bool) : Prop :=
+  ((result = true) → ((detected + undetected) > 0))
+
+/-- Executable Lean 4 model lifted from `QualityGate.hasMeasuredMutants(detected:undetected:)`. -/
+def hasMeasuredMutants (detected : Int64) (undetected : Int64) : Bool :=
+  (decide ((detected + undetected) > 0))
+
+/-- Kernel-checked functional specification theorem for `QualityGate.hasMeasuredMutants(detected:undetected:)`. -/
+theorem hasMeasuredMutants_spec (detected : Int64) (undetected : Int64) :
+    hasMeasuredMutants_pre detected undetected → hasMeasuredMutants_post detected undetected (hasMeasuredMutants detected undetected) := by
+  unfold hasMeasuredMutants_pre hasMeasuredMutants_post hasMeasuredMutants
+  bv_decide
+
+/-- Precondition of `ShardSelection.isValidShardSelection(index:count:)`. -/
+def isValidShardSelection_pre (index : Int64) (count : Int64) : Prop :=
+  True
+
+/-- Postcondition of `ShardSelection.isValidShardSelection(index:count:)`. -/
+def isValidShardSelection_post (index : Int64) (count : Int64) (result : Bool) : Prop :=
+  ((result = true) → ((((index ≥ 1) ∧ (index ≤ count)) ∧ (count ≥ 1)) ∧ (count ≤ 1024)))
+
+/-- Executable Lean 4 model lifted from `ShardSelection.isValidShardSelection(index:count:)`. -/
+def isValidShardSelection (index : Int64) (count : Int64) : Bool :=
+  ((((decide (count ≥ 1)) && (decide (count ≤ 1024))) && (decide (index ≥ 1))) && (decide (index ≤ count)))
+
+/-- Kernel-checked functional specification theorem for `ShardSelection.isValidShardSelection(index:count:)`. -/
+theorem isValidShardSelection_spec (index : Int64) (count : Int64) :
+    isValidShardSelection_pre index count → isValidShardSelection_post index count (isValidShardSelection index count) := by
+  unfold isValidShardSelection_pre isValidShardSelection_post isValidShardSelection
+  bv_decide
+
+/-- Precondition of `Sharding.floorDurationNanos(_:)`. -/
+def floorDurationNanos_pre (nanos : Int64) : Prop :=
+  (nanos ≥ 0)
+
+/-- Postcondition of `Sharding.floorDurationNanos(_:)`. -/
+def floorDurationNanos_post (nanos : Int64) (result : Int64) : Prop :=
+  (result ≥ 100_000_000) ∧ (result ≥ nanos)
+
+/-- Executable Lean 4 model lifted from `Sharding.floorDurationNanos(_:)`. -/
+def floorDurationNanos (nanos : Int64) : Int64 :=
+  (if (nanos < 100_000_000) then 100_000_000 else nanos)
+
+/-- Kernel-checked functional specification theorem for `Sharding.floorDurationNanos(_:)`. -/
+theorem floorDurationNanos_spec (nanos : Int64) :
+    floorDurationNanos_pre nanos → floorDurationNanos_post nanos (floorDurationNanos nanos) := by
+  unfold floorDurationNanos_pre floorDurationNanos_post floorDurationNanos
+  bv_decide
+
+/-- Precondition of `Sharding.unitCostMilliseconds(_:)`. -/
+def unitCostMilliseconds_pre (nanos : Int64) : Prop :=
+  (nanos ≥ 0) ∧ (nanos ≤ 1_000_000_000_000_000)
+
+/-- Postcondition of `Sharding.unitCostMilliseconds(_:)`. -/
+def unitCostMilliseconds_post (nanos : Int64) (result : Int64) : Prop :=
+  (result ≥ 100)
+
+/-- Executable Lean 4 model lifted from `Sharding.unitCostMilliseconds(_:)`. -/
+def unitCostMilliseconds (nanos : Int64) : Int64 :=
+  let millis := (nanos / 1_000_000); (if (millis < 100) then 100 else millis)
+
+/-- Kernel-checked functional specification theorem for `Sharding.unitCostMilliseconds(_:)`. -/
+theorem unitCostMilliseconds_spec (nanos : Int64) :
+    unitCostMilliseconds_pre nanos → unitCostMilliseconds_post nanos (unitCostMilliseconds nanos) := by
+  unfold unitCostMilliseconds_pre unitCostMilliseconds_post unitCostMilliseconds
+  bv_decide
+
+/-- Precondition of `StopRule.isBelowDiskFloor(available:floorBytes:)`. -/
+def isBelowDiskFloor_pre (available : Int64) (floorBytes : Int64) : Prop :=
+  (available ≥ 0) ∧ (floorBytes ≥ 0)
+
+/-- Postcondition of `StopRule.isBelowDiskFloor(available:floorBytes:)`. -/
+def isBelowDiskFloor_post (available : Int64) (floorBytes : Int64) (result : Bool) : Prop :=
+  ((result = true) → ((floorBytes > 0) ∧ (available < floorBytes)))
+
+/-- Executable Lean 4 model lifted from `StopRule.isBelowDiskFloor(available:floorBytes:)`. -/
+def isBelowDiskFloor (available : Int64) (floorBytes : Int64) : Bool :=
+  ((decide (floorBytes > 0)) && (decide (available < floorBytes)))
+
+/-- Kernel-checked functional specification theorem for `StopRule.isBelowDiskFloor(available:floorBytes:)`. -/
+theorem isBelowDiskFloor_spec (available : Int64) (floorBytes : Int64) :
+    isBelowDiskFloor_pre available floorBytes → isBelowDiskFloor_post available floorBytes (isBelowDiskFloor available floorBytes) := by
+  unfold isBelowDiskFloor_pre isBelowDiskFloor_post isBelowDiskFloor
+  bv_decide
+
+/-- Precondition of `StopRule.mebibytes(_:)`. -/
+def mebibytes_pre (bytes : Int64) : Prop :=
+  (bytes ≥ 0)
+
+/-- Postcondition of `StopRule.mebibytes(_:)`. -/
+def mebibytes_post (bytes : Int64) (result : Int64) : Prop :=
+  (result ≥ 0) ∧ (result ≤ bytes)
+
+/-- Executable Lean 4 model lifted from `StopRule.mebibytes(_:)`. -/
+def mebibytes (bytes : Int64) : Int64 :=
+  (bytes / 1_048_576)
+
+/-- Kernel-checked functional specification theorem for `StopRule.mebibytes(_:)`. -/
+theorem mebibytes_spec (bytes : Int64) :
+    mebibytes_pre bytes → mebibytes_post bytes (mebibytes bytes) := by
+  unfold mebibytes_pre mebibytes_post mebibytes
+  bv_decide
+
 end LitmusSpec
