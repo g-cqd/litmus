@@ -44,8 +44,8 @@ jobs:
       # project for each cited name's statement and axioms, and compares with .fcheck-proofs.json.
       - name: Proofs and code cite each other (fcheck proofs)
         env:
-          FCHECK_VERSION: 0.11.0
-          FCHECK_SHA256: d0da2c3e24e550a87e1ae4bdf74b9598a12c9586d887594a426ca22ee963b6f8
+          FCHECK_VERSION: 0.11.3
+          FCHECK_SHA256: e2492aadd8014b8c366f175abf24e75c60599715a5f63ba77a15f7ddbbc762ce
         run: |
           archive="fcheck-$FCHECK_VERSION-linux-x86_64.tar.gz"
           curl -fsSL -o "$RUNNER_TEMP/$archive" "https://github.com/g-cqd/fcheck/releases/download/v$FCHECK_VERSION/$archive"
