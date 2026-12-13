@@ -44,8 +44,8 @@ jobs:
       # project for each cited name's statement and axioms, and compares with .fcheck-proofs.json.
       - name: Proofs and code cite each other (fcheck proofs)
         env:
-          FCHECK_VERSION: 0.5.0
-          FCHECK_SHA256: 1720248eaf68aef5082f18c75edda6a13abcf17d0e2f2c056fcd08449ab25bf7
+          FCHECK_VERSION: 0.11.0
+          FCHECK_SHA256: d0da2c3e24e550a87e1ae4bdf74b9598a12c9586d887594a426ca22ee963b6f8
         run: |
           archive="fcheck-$FCHECK_VERSION-linux-x86_64.tar.gz"
           curl -fsSL -o "$RUNNER_TEMP/$archive" "https://github.com/g-cqd/fcheck/releases/download/v$FCHECK_VERSION/$archive"
@@ -56,14 +56,15 @@ jobs:
           git init -q "$RUNNER_TEMP/analyzerkit"
           git -C "$RUNNER_TEMP/analyzerkit" fetch -q --depth 1 https://github.com/g-cqd/analyzerkit.git "$revision"
           git -C "$RUNNER_TEMP/analyzerkit" checkout -q FETCH_HEAD
-          "$fcheck" proofs Sources Tests "$RUNNER_TEMP/analyzerkit/Sources/ProjectModel" --config .fcheck.json --no-build --strict
+          "$fcheck" verify Sources --solver aemiformal --emit-smt2 proofs/smt --emit-lean-project proofs/LitmusSpec --module-name LitmusSpec --check-generated
+          "$fcheck" proofs Sources Tests "$RUNNER_TEMP/analyzerkit/Sources/ProjectModel" --config .fcheck.json --no-build --verify-smt --strict
       # Every statement the code must cite is explained in docs/proofs.md.
       - name: Required statements are documented
         run: |
           python3 - <<'EOF'
           import json, sys
           doc = open("docs/proofs.md").read()
-          missing = [r for r in json.load(open(".fcheck.json"))["proofs"]["require"] if f"`{r.split('.')[-1]}`" not in doc]
+          missing = [r for r in json.load(open(".fcheck.json"))["proofs"]["require"] if f"`{r.split(':')[-1].split('.')[-1]}`" not in doc]
           for name in missing: print(f"::error::{name} is required by .fcheck.json but not explained in docs/proofs.md")
           sys.exit(1 if missing else 0)
           EOF

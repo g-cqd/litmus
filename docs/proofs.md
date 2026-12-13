@@ -48,7 +48,8 @@ under isolation (A3, `narrowed_exact`).
 
 ## How the code is tied to the proofs
 
-- **Citations.** Each declaration a statement is about carries a `// @fc:proof <role> lean:<name>` comment (`realizes`,
+- **SMT-LIB 2 contracts (`@Spec` / `@Proof` via `Contracts`):** `Judge` also verifies its arithmetic bounds in-process with zero external Z3: `clampedMutationBatchSize` (clamps batch size into `1...1024`), `untestedMutantCount` (remaining mutants `total - tested` without underflow), and `isNarrowingSafe` (narrowed selection never exceeds total mutant count).
+- **Citations.** Each declaration a statement is about carries a compile-time `@Proof(.<role>, .lean("<name>"))` macro (`realizes`,
   `establishes`, `relies`, `checked`); analyzerkit's `ReverseClosure` and `dependencyEdges` carry theirs. CI runs
   [`fcheck proofs`](https://github.com/g-cqd/fcheck/blob/main/docs/proofs.md) (`--strict`): every cited name is
   declared, rests only on Lean's standard axioms, and has the statement recorded in `.fcheck-proofs.json`; every
