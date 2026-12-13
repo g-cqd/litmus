@@ -48,7 +48,7 @@ under isolation (A3, `narrowed_exact`).
 
 ## How the code is tied to the proofs
 
-- **SMT-LIB 2 contracts (`@Spec` / `@Proof` via `Contracts`):** `Judge` also verifies its arithmetic bounds in-process with zero external Z3: `clampedMutationBatchSize` (clamps batch size into `1...1024`), `untestedMutantCount` (remaining mutants `total - tested` without underflow), and `isNarrowingSafe` (narrowed selection never exceeds total mutant count).
+- **SMT-LIB 2 contracts (`@Spec` / `@Proof` via `Contracts`):** Litmus also verifies its core arithmetic and scheduling invariants in-process with zero external Z3: `clampedMutationBatchSize` (clamps batch size into `1...1024`), `untestedMutantCount` (remaining mutants `total - tested` without underflow), `isNarrowingSafe` (narrowed selection never exceeds total mutant count), `isValidShardSelection` (1-based shard selection `1 <= index <= count <= 1024`), `floorDurationNanos` (enforces the 100 ms lower floor on recorded mutant cost), `unitCostMilliseconds` (converts accumulated nanosecond cost into milliseconds with a 100 ms floor), `isBelowDiskFloor` (free-space floor guard before starting work), `mebibytes` (overflow-free byte-to-MiB conversion), and `hasMeasuredMutants` (overflow-free check that `detected + undetected > 0`).
 - **Citations.** Each declaration a statement is about carries a compile-time `@Proof(.<role>, .lean("<name>"))` macro (`realizes`,
   `establishes`, `relies`, `checked`); analyzerkit's `ReverseClosure` and `dependencyEdges` carry theirs. CI runs
   [`fcheck proofs`](https://github.com/g-cqd/fcheck/blob/main/docs/proofs.md) (`--strict`): every cited name is
