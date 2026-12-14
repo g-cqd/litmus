@@ -57,7 +57,7 @@ jobs:
           git -C "$RUNNER_TEMP/analyzerkit" fetch -q --depth 1 https://github.com/g-cqd/analyzerkit.git "$revision"
           git -C "$RUNNER_TEMP/analyzerkit" checkout -q FETCH_HEAD
           "$fcheck" verify Sources --solver aemiformal --emit-smt2 proofs/smt --emit-lean-project proofs/LitmusSpec --module-name LitmusSpec --check-generated
-          "$fcheck" proofs Sources Tests "$RUNNER_TEMP/analyzerkit/Sources/ProjectModel" --config .fcheck.json --no-build --verify-smt --strict
+          "$fcheck" proofs Sources Tests "$RUNNER_TEMP/analyzerkit/Sources/ProjectModel/TestTargetCoverage.swift" --config .fcheck.json --no-build --verify-smt --strict
       # Every statement the code must cite is explained in docs/proofs.md.
       - name: Required statements are documented
         run: |
