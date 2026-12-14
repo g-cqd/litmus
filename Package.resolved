@@ -1,13 +1,13 @@
 {
-  "originHash" : "36f1dc39680c43d5a5f7fc1a3dee481f207281004268958b9f990f9958405e5f",
+  "originHash" : "f6af41ca5b9b79cd7edb3114cf5c05d3ed9b3040b8dbd1a58330bcc09c397f38",
   "pins" : [
     {
       "identity" : "aemi",
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/g-cqd/Aemi.git",
       "state" : {
-        "revision" : "426f69033f6ca582aa555546da8a8a4bc8d7a002",
-        "version" : "0.1.5"
+        "revision" : "e9da48d3d816d372d44ec8d3e27480f9d29c90c2",
+        "version" : "0.1.8"
       }
     },
     {
@@ -15,8 +15,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/g-cqd/AemiHTML.git",
       "state" : {
-        "revision" : "f87925877253583f22a09ad92b81d49aafff8668",
-        "version" : "0.1.1"
+        "revision" : "a11d6db508895a61f390e82591eec3b47a5c7c04",
+        "version" : "0.1.4"
       }
     },
     {
@@ -24,8 +24,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/g-cqd/AemiHTTP.git",
       "state" : {
-        "revision" : "4eecffe706fd2ba4913fa6ece8403faae6f2cfc3",
-        "version" : "0.1.5"
+        "revision" : "79e9dd73182bc617742ef597d42f1ffe3a97ffce",
+        "version" : "0.1.10"
       }
     },
     {
@@ -33,8 +33,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/g-cqd/AemiJSON.git",
       "state" : {
-        "revision" : "00ee8a5cb333b90980828c997c2ae979be833d25",
-        "version" : "0.2.5"
+        "revision" : "eaa5f84bbc610addd7c06d1267032c00f32e3674",
+        "version" : "0.2.9"
       }
     },
     {
@@ -42,8 +42,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/g-cqd/AemiMCP.git",
       "state" : {
-        "revision" : "6d920ece0fe412100b343499e6521036ed8268ad",
-        "version" : "0.1.1"
+        "revision" : "cd7d7e9e2ed81cc8ddfb7ff4a0099895a7812292",
+        "version" : "0.1.2"
       }
     },
     {
@@ -51,8 +51,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/g-cqd/AemiProtobuf.git",
       "state" : {
-        "revision" : "0babea58d1346d6ca3aa6c7cd5ecd34e08f0b0d5",
-        "version" : "0.1.2"
+        "revision" : "0429f51478888f5f0f46a4ba0c0305881e65d756",
+        "version" : "0.1.3"
       }
     },
     {
@@ -60,8 +60,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/g-cqd/AemiRegex.git",
       "state" : {
-        "revision" : "37632748ffa8e6d2fcd39e1d3aec3cb10b1d5f24",
-        "version" : "0.1.1"
+        "revision" : "9fd96954b9412c775272af03ffe6ea41c44eb1c9",
+        "version" : "0.1.2"
       }
     },
     {
@@ -69,7 +69,7 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/g-cqd/AnalyzerKit.git",
       "state" : {
-        "revision" : "bdcea02f1e3329f4048cd95b50f9195c62050440"
+        "revision" : "8e316a4e9bd233b5069131063a205a0c1d019df0"
       }
     },
     {
@@ -77,8 +77,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/g-cqd/Contracts.git",
       "state" : {
-        "revision" : "54d26c99a96c6f09325065b3da31a3121e70c81f",
-        "version" : "0.1.0"
+        "revision" : "57d69b55ef2a5858f6d96f164831e82731cd8975",
+        "version" : "0.1.1"
       }
     },
     {
@@ -87,6 +87,15 @@
       "location" : "https://github.com/swiftlang/indexstore-db.git",
       "state" : {
         "revision" : "0390867818c28241af4650eb4ef29af5669335a3"
+      }
+    },
+    {
+      "identity" : "projectkit",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/g-cqd/ProjectKit.git",
+      "state" : {
+        "revision" : "684036a8413e033c50a4944e0b9d2091c14598e8",
+        "version" : "0.1.0"
       }
     },
     {
