@@ -28,7 +28,7 @@ let package = Package(
         ),
         .package(
             url: "https://github.com/g-cqd/AemiMCP.git",
-            from: "0.1.2",
+            from: "0.1.3",
             traits: []
         ),
         .package(url: "https://github.com/g-cqd/AnalyzerKit.git", revision: "7083bf400b625f02b004a0aa0354f9d2e6313a05"),
