@@ -9,7 +9,7 @@ let strict: [SwiftSetting] = [
 ]
 let package = Package(
     name: "litmus",
-    platforms: [.macOS("15.6")],
+    platforms: [.macOS(.v15)],
     products: [
         .library(name: "LitmusCore", targets: ["LitmusCore"]), .executable(name: "litmus", targets: ["litmus"]),
     ],
@@ -28,7 +28,7 @@ let package = Package(
         ),
         .package(
             url: "https://github.com/g-cqd/AemiMCP.git",
-            from: "0.1.3",
+            from: "0.1.4",
             traits: []
         ),
         .package(url: "https://github.com/g-cqd/AnalyzerKit.git", revision: "e5c987cdf385325ba09d9798678adbb4e55d3554"),
