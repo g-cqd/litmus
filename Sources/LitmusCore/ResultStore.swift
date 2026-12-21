@@ -7,7 +7,6 @@ internal import AemiRuntime
 internal import Foundation
 internal import ProjectModel
 internal import SourceCorpus
-internal import Synchronization
 
 /// A verdict found by key, and where it came from.
 public struct ReusedResult: Sendable {
@@ -30,7 +29,7 @@ public final class ResultStore: Sendable {
     public let readOnly: Bool
     public let limitBytes: Int
     private let secret: [UInt8]?
-    private let problems = Mutex<[String]>([])
+    private let problems = Lock<[String]>([])
 
     /// Opens or creates the store at `directory` (refused inside `forbidden`, the subject root).
     public init(directory: String, readOnly: Bool, limitMiB: Int, forbidden: String, secret: String? = nil) throws {

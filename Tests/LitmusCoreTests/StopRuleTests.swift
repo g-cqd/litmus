@@ -1,5 +1,5 @@
+import AemiKernel
 import Foundation
-import Synchronization
 import Testing
 
 @testable import LitmusCore
@@ -7,7 +7,7 @@ import Testing
 /// No more work starts once the time budget is spent or a watched disk is short; the first reason holds.
 @Suite struct StopRuleTests {
     @Test func `a short disk stops new work with its reason, and the stop holds`() {
-        let free = Mutex<Int64>(10 << 30)
+        let free = Lock<Int64>(10 << 30)
         let rule = StopRule(end: nil, budgetSeconds: nil, floorBytes: 4 << 30, paths: ["/out", "/work"]) { path in
             path == "/work" ? free.withLock { $0 } : 100 << 30
         }

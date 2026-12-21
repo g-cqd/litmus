@@ -1,8 +1,8 @@
+internal import AemiKernel
 internal import Foundation
 internal import IndexStoreSupport
 internal import ProjectModel
 internal import SourceCorpus
-internal import Synchronization
 
 #if canImport(IndexStoreDB)
     internal import IndexStoreDB
@@ -34,7 +34,7 @@ public final class TypeOracle: Sendable {
         private let session: IndexStoreSession?
         private let queries: IndexQueries?
     #endif
-    private let cache = Mutex<[String: [Location: [String]]]>([:])
+    private let cache = Lock<[String: [Location: [String]]]>([:])
 
     private init(indexedRoot: String, storePath: String?, diagnostic: String?) {
         self.indexedRoot = indexedRoot

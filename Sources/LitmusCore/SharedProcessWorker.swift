@@ -1,7 +1,7 @@
 internal import AemiJSON
+internal import AemiKernel
 internal import Foundation
 internal import SourceCorpus
-internal import Synchronization
 
 #if canImport(Darwin)
     internal import Darwin
@@ -43,7 +43,7 @@ private struct SharedWorkerReply: Decodable {
     let page: SharedControlPage
     private let process: Process
     private let replies: FIFOLineReader
-    private let mutable: Mutex<Mutable>
+    private let mutable: Lock<Mutable>
 
     var suiteNanoseconds: Int64 { mutable.withLock { $0.suiteNanoseconds } }
     var mutantsRun: Int { mutable.withLock { $0.mutants } }
@@ -181,7 +181,7 @@ private struct SharedWorkerReply: Decodable {
         }
         self.process = proc
         self.replies = lineReader
-        self.mutable = Mutex(Mutable(commands: writer))
+        self.mutable = Lock(Mutable(commands: writer))
     }
 
     private func waitReady(timeout: Int) async -> Bool {

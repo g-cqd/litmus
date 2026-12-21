@@ -1,5 +1,5 @@
+internal import AemiKernel
 internal import Foundation
-internal import Synchronization
 
 /// The wall times of this run's finished mutant runs, which set later mutants' deadlines.
 ///
@@ -13,7 +13,7 @@ final class MutantTimings: Sendable {
     /// Samples needed before a kind's observed times replace the static deadline.
     static let minimumSamples = 8
 
-    private let samples = Mutex<[String: [Int64]]>([:])
+    private let samples = Lock<[String: [Int64]]>([:])
 
     /// The kind of a run: its named tests, or the modules it runs (every module when nil).
     static func kind(tests: [String]?, modules: Set<String>?) -> String {

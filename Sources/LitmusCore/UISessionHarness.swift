@@ -1,5 +1,5 @@
+internal import AemiKernel
 internal import Foundation
-internal import Synchronization
 
 /// What `RunSession` tells a UI session harness: each batch's covered mutants and the test modules each runs.
 protocol UISessionControl: AnyObject, Sendable {
@@ -29,7 +29,7 @@ final class UISessionHarness<Executor: ProcessExecutor>: TestHarness, UISessionC
     }
 
     let inner: XcodeHarness<Executor>
-    let state = Mutex(State())
+    let state = Lock(State())
 
     init(inner: XcodeHarness<Executor>) { self.inner = inner }
 

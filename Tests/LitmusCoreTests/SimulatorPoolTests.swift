@@ -1,5 +1,5 @@
+import AemiKernel
 import Foundation
-import Synchronization
 import Testing
 
 @testable import LitmusCore
@@ -13,7 +13,7 @@ private final class FakeSimctl: ProcessExecutor {
         var failClone: Int?
         var cloneCount = 0
     }
-    let state = Mutex(State())
+    let state = Lock(State())
 
     func seed(_ name: String, state: String = "Shutdown") -> String {
         let udid = UUID().uuidString
@@ -196,12 +196,12 @@ private func scratch() throws -> String {
 }
 
 @Test func `a fleet lends each device to one run at a time and restarts an owned one after a crash`() async throws {
-    let restarted = Mutex<[String]>([])
+    let restarted = Lock<[String]>([])
     let devices = (0..<2).map { PoolDevice(index: $0, udid: "D\($0)", name: "", directory: "/tmp") }
     let fleet = SimulatorFleet(devices: devices, isOwned: true) { device in
         restarted.withLock { $0.append(device.udid) }
     }
-    let concurrent = Mutex((now: 0, peak: 0))
+    let concurrent = Lock((now: 0, peak: 0))
     try await withThrowingTaskGroup(of: Void.self) { group in
         for index in 0..<6 {
             group.addTask {

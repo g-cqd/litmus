@@ -1,9 +1,9 @@
 internal import AemiIO
+internal import AemiKernel
 internal import AemiProtobuf
 internal import AemiProtobufCore
 internal import Foundation
 internal import SourceCorpus
-internal import Synchronization
 
 /// An append-only record of verdicts, one protobuf frame per decision, synced with an AemiIO ordering barrier.
 ///
@@ -16,7 +16,7 @@ internal import Synchronization
 public final class ResultJournal: Sendable {
     static let version: UInt64 = 2
     private let file: PosixFile
-    private let offset: Mutex<Int>
+    private let offset: Lock<Int>
 
     /// Creates the journal; refused when anything is at `path`, in the same call that creates it (`O_EXCL`).
     public init(path: String) throws {
@@ -27,7 +27,7 @@ public final class ResultJournal: Sendable {
                 error.errno == EEXIST ? "journal exists: \(path)" : "cannot create the journal \(path): \(error)"
             )
         }
-        offset = Mutex(0)
+        offset = Lock(0)
     }
 
     /// Appends one decision and orders it on storage before returning.

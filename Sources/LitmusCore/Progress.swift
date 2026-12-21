@@ -1,10 +1,10 @@
 internal import AemiIO
+internal import AemiKernel
 internal import Foundation
-internal import Synchronization
 
 /// One line per decided mutant, as the run goes: `[12/80] killed  Sources/A.swift:7 replace-logical`.
 final class ProgressReporter: Sendable {
-    private let done = Mutex(0)
+    private let done = Lock(0)
     private let total: Int
     private let write: @Sendable (String) -> Void
 

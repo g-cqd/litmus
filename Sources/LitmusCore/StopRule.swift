@@ -1,6 +1,6 @@
+internal import AemiKernel
 internal import Contracts
 internal import Foundation
-internal import Synchronization
 
 /// When no more work may start: the time budget (`--budget`) is spent, or the disk holding the run's evidence or its
 /// workspace has less free space than `--min-free-disk-mib`. Checked before each schema build and each mutant run.
@@ -20,7 +20,7 @@ final class StopRule: Sendable {
     private let floorBytes: Int64
     private let paths: [String]
     private let free: @Sendable (String) -> Int64?
-    private let stopped = Mutex<Stop?>(nil)
+    private let stopped = Lock<Stop?>(nil)
 
     /// - Parameters:
     ///   - floorBytes: the free space below which no more work starts; 0 or less checks nothing.

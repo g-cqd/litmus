@@ -1,3 +1,4 @@
+import AemiKernel
 import AemiRuntime
 import Foundation
 import Synchronization
@@ -15,7 +16,7 @@ import Testing
         }
         let kind: String
         let controlsSwiftTesting: Bool
-        let requests = Mutex<[TestRunRequest]>([])
+        let requests = Lock<[TestRunRequest]>([])
         let respond: @Sendable (TestRunRequest) -> TestRunResult
         let reaches: @Sendable (TestRunRequest) -> Bool
 

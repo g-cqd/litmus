@@ -1,5 +1,5 @@
+import AemiKernel
 import Foundation
-import Synchronization
 import Testing
 
 @testable import LitmusCore
@@ -155,7 +155,7 @@ private func sites(_ source: String, _ operators: Set<MutationOperator> = everyt
 }
 
 @Test func `progress numbers each decided mutant against the total and marks a reused one`() throws {
-    let lines = Mutex<[String]>([])
+    let lines = Lock<[String]>([])
     let reporter = ProgressReporter(total: 12) { line in lines.withLock { $0.append(line) } }
     let site = try #require(try sites("func f(_ a: Bool) -> Int { a ? 1 : 2 }", [.swapTernary]).first)
     reporter.report(MutationResult(mutation: site, verdict: .killed, reason: "killed"))

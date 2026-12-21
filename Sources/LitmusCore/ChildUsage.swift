@@ -1,6 +1,6 @@
+internal import AemiKernel
 internal import AemiMetrics
 internal import Foundation
-internal import Synchronization
 
 /// CPU time consumed by this process's terminated and reaped descendants, in seconds: aemi's
 /// `ProcessProbe.childrenCPUNanos()` (`RUSAGE_CHILDREN`).
@@ -86,7 +86,7 @@ public struct RunCost: Codable, Sendable, Equatable {
 
 /// Counts a run's builds and test executions across concurrent workers.
 final class RunCounter: Sendable {
-    private let counts = Mutex((builds: 0, tests: 0))
+    private let counts = Lock((builds: 0, tests: 0))
     func build() { counts.withLock { $0.builds += 1 } }
     func test() { counts.withLock { $0.tests += 1 } }
     var builds: Int { counts.withLock { $0.builds } }

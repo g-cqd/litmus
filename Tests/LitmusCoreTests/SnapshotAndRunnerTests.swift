@@ -1,9 +1,9 @@
+import AemiKernel
 import AemiRegex
 import Foundation
 import ProjectModel
 import ReportSupport
 import SourceCorpus
-import Synchronization
 import Testing
 
 @testable import LitmusCore
@@ -80,11 +80,11 @@ private final class FakeExecutor: ProcessExecutor {
         var transientBuildFailures = 0
     }
     let config: Config
-    let calls = Mutex<[[String: String]]>([])
-    let deadlines = Mutex<[Int]>([])
-    let reports = Mutex<[String]>([])
-    let builds = Mutex(0)
-    let controlRuns = Mutex(0)
+    let calls = Lock<[[String: String]]>([])
+    let deadlines = Lock<[Int]>([])
+    let reports = Lock<[String]>([])
+    let builds = Lock(0)
+    let controlRuns = Lock(0)
     init(_ config: Config = Config()) { self.config = config }
 
     private func controlBroken(_ directory: String) throws -> Bool {

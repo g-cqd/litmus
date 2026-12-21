@@ -1,6 +1,6 @@
+internal import AemiKernel
 internal import Foundation
 internal import SourceCorpus
-internal import Synchronization
 
 /// Runs narrowed Swift Testing requests inside long-lived helper processes, switching mutants via `SharedControlPage`.
 final class SharedProcessHarness<Backend: SharedProcessBackend>: TestHarness, SharedProcessControl, Sendable {
@@ -23,7 +23,7 @@ final class SharedProcessHarness<Backend: SharedProcessBackend>: TestHarness, Sh
         var helperPath: Result<String, LitmusFailure>?
     }
 
-    private let state: Mutex<State>
+    private let state: Lock<State>
 
     init(
         direct: Backend,
@@ -37,7 +37,7 @@ final class SharedProcessHarness<Backend: SharedProcessBackend>: TestHarness, Sh
         self.scratch = scratch
         self.token = token
         self.mode = mode
-        self.state = Mutex(State(engaged: mode == .on))
+        self.state = Lock(State(engaged: mode == .on))
     }
 
     deinit { shutdown() }

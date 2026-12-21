@@ -1,5 +1,5 @@
+internal import AemiKernel
 internal import Foundation
-internal import Synchronization
 
 #if canImport(Darwin)
     internal import Darwin
@@ -19,7 +19,7 @@ internal import Synchronization
 
     private let descriptor: Int32
     private let wake: (read: Int32, write: Int32)
-    private let state = Mutex(State())
+    private let state = Lock(State())
 
     init?(descriptor: Int32) {
         var ends: [Int32] = [-1, -1]
