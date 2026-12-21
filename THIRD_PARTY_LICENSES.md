@@ -9,12 +9,12 @@ carry the same list as a CycloneDX SBOM (`*.sbom.cdx.json`).
 
 | Package | Version | Revision | Direct | License | Source |
 | --- | --- | --- | --- | --- | --- |
-| `aemi` | 0.1.13 | `8ff2d82f7f97` | yes | MIT | <https://github.com/g-cqd/Aemi.git> |
+| `aemi` | 0.1.14 | `078c7abd12ea` | yes | MIT | <https://github.com/g-cqd/Aemi.git> |
 | `aemihtml` | 0.1.5 | `e6d9a8a8052d` | yes | MIT | <https://github.com/g-cqd/AemiHTML.git> |
-| `aemihttp` | 0.1.17 | `d6fccdbd631c` | no | MIT | <https://github.com/g-cqd/AemiHTTP.git> |
-| `aemijson` | 0.2.10 | `d2c069edb9d4` | yes | MIT | <https://github.com/g-cqd/AemiJSON.git> |
-| `aemimcp` | 0.1.5 | `14e82b4f51b8` | yes | MIT | <https://github.com/g-cqd/AemiMCP.git> |
-| `aemiprotobuf` | 0.1.5 | `10926b700563` | yes | MIT | <https://github.com/g-cqd/AemiProtobuf.git> |
+| `aemihttp` | 0.1.19 | `f740d00bedaa` | no | MIT | <https://github.com/g-cqd/AemiHTTP.git> |
+| `aemijson` | 0.2.12 | `fb0e5e131c82` | yes | MIT | <https://github.com/g-cqd/AemiJSON.git> |
+| `aemimcp` | 0.1.7 | `16d9fff841a7` | yes | MIT | <https://github.com/g-cqd/AemiMCP.git> |
+| `aemiprotobuf` | 0.1.6 | `7368598fad43` | yes | MIT | <https://github.com/g-cqd/AemiProtobuf.git> |
 | `aemiregex` | 0.1.2 | `9fd96954b941` | yes | MIT | <https://github.com/g-cqd/AemiRegex.git> |
 | `analyzerkit` | — | `114dee7636bc` | yes | MIT | <https://github.com/g-cqd/AnalyzerKit.git> |
 | `contracts` | 0.2.8 | `8c59e90a7572` | yes | MIT | <https://github.com/g-cqd/Contracts.git> |
