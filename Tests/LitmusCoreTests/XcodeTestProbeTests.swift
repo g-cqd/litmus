@@ -209,6 +209,7 @@ import Testing
 
     @Test(.timeLimit(.minutes(5)))
     func `the probe builds for the simulator with the installed Xcode`() async throws {
+        guard FileManager.default.isExecutableFile(atPath: "/usr/bin/xcrun") else { return }
         let sdk = try await BoundedExecutor().execute(
             ToolCommand(executable: "/usr/bin/xcrun", arguments: ["--sdk", "iphonesimulator", "--show-sdk-path"]),
             directory: FileManager.default.temporaryDirectory.path,
