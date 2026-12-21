@@ -40,12 +40,11 @@
         "dispatch"
       ],
       "os": "macOS",
-      "title": "Integration \u00b7 Mutation Smoke"
+      "title": "Integration · Mutation Smoke"
     },
     {
       "id": "doc-options",
-      "run": "swift build --product litmus && .ci/swift-ci options \"$(swift build --show-bin-path)/litmus\" README.md docs",
-      "title": "Documentation \u00b7 Options",
+      "title": "Documentation · Options",
       "paths": [
         "README.md",
         "docs/**",
@@ -54,7 +53,14 @@
         "Package.resolved",
         ".ci/action.json"
       ],
-      "os": "macOS"
+      "os": "macOS",
+      "docOptions": {
+        "product": "litmus",
+        "paths": [
+          "README.md",
+          "docs"
+        ]
+      }
     }
   ],
   "swift": {
