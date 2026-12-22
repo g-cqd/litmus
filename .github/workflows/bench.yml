@@ -107,7 +107,7 @@ jobs:
         run: echo "version=$(cat .swift-version)" >> "$GITHUB_OUTPUT"
       - name: Set up Swift (to build litmus from the checkout)
         if: ${{ inputs.litmus-source == 'checkout' }}
-        uses: g-cqd/swift-ci/setup-swift@9a92a44a3228108d13bedae9cfba8866fd1ce031 # v0.1.11
+        uses: g-cqd/swift-ci/setup-swift@0d3f90bee4aa720cd04ca7350bfbc79d703e4f81 # v0.1.11
         with:
           swift-version: ${{ steps.swift.outputs.version }}
       - name: Install the tools
