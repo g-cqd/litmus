@@ -17,7 +17,7 @@ let package = Package(
         .package(url: "https://github.com/swiftlang/swift-syntax.git", exact: "604.0.0"),
         .package(url: "https://github.com/apple/swift-argument-parser.git", exact: "1.8.2"),
         .package(url: "https://github.com/g-cqd/Aemi.git", from: "0.1.14"),
-        .package(url: "https://github.com/g-cqd/Contracts.git", from: "0.2.8"),
+        .package(url: "https://github.com/g-cqd/Contracts.git", from: "0.2.9"),
         .package(url: "https://github.com/g-cqd/AemiHTML.git", from: "0.1.6"),
         .package(url: "https://github.com/g-cqd/AemiJSON.git", from: "0.2.12"),
         // Tests match text with AemiRegex's linear-time engine, never Swift Regex (NoSwiftRegexTests).
@@ -31,7 +31,7 @@ let package = Package(
             from: "0.1.7",
             traits: []
         ),
-        .package(url: "https://github.com/g-cqd/AnalyzerKit.git", revision: "b1d3bdbd3cca07d806fd57a6768e751652b1bb77"),
+        .package(url: "https://github.com/g-cqd/AnalyzerKit.git", revision: "7e532766cd8de3760981740e17233233b93ce6f5"),
     ],
     targets: [
         .target(

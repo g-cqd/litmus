@@ -16,8 +16,8 @@ carry the same list as a CycloneDX SBOM (`*.sbom.cdx.json`).
 | `aemimcp` | 0.1.7 | `16d9fff841a7` | yes | MIT | <https://github.com/g-cqd/AemiMCP.git> |
 | `aemiprotobuf` | 0.1.6 | `7368598fad43` | yes | MIT | <https://github.com/g-cqd/AemiProtobuf.git> |
 | `aemiregex` | 0.1.3 | `f2f0ee5c6623` | yes | MIT | <https://github.com/g-cqd/AemiRegex.git> |
-| `analyzerkit` | — | `b1d3bdbd3cca` | yes | MIT | <https://github.com/g-cqd/AnalyzerKit.git> |
-| `contracts` | 0.2.8 | `8c59e90a7572` | yes | MIT | <https://github.com/g-cqd/Contracts.git> |
+| `analyzerkit` | — | `7e532766cd8d` | yes | MIT | <https://github.com/g-cqd/AnalyzerKit.git> |
+| `contracts` | 0.2.9 | `77ce0c7027be` | yes | MIT | <https://github.com/g-cqd/Contracts.git> |
 | `indexstore-db` | — | `0390867818c2` | no | Apache-2.0 WITH Swift-exception | <https://github.com/swiftlang/indexstore-db.git> |
 | `projectkit` | 0.1.0 | `684036a8413e` | no | MIT | <https://github.com/g-cqd/ProjectKit.git> |
 | `swift-argument-parser` | 1.8.2 | `6a52f3251125` | yes | Apache-2.0 WITH Swift-exception | <https://github.com/apple/swift-argument-parser.git> |

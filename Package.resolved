@@ -1,5 +1,5 @@
 {
-  "originHash" : "5b6889db0ebaf997c8c62fd08d1138adb02fe32e970ce51f583c6bebfa1ce9eb",
+  "originHash" : "2789d4c96415f7719bf47ff823e6a1aa7f986078fad667a6b15ccfc0795466c4",
   "pins" : [
     {
       "identity" : "aemi",
@@ -69,7 +69,7 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/g-cqd/AnalyzerKit.git",
       "state" : {
-        "revision" : "b1d3bdbd3cca07d806fd57a6768e751652b1bb77"
+        "revision" : "7e532766cd8de3760981740e17233233b93ce6f5"
       }
     },
     {
@@ -77,8 +77,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/g-cqd/Contracts.git",
       "state" : {
-        "revision" : "8c59e90a7572a20366a5f74de52eee77716fc737",
-        "version" : "0.2.8"
+        "revision" : "77ce0c7027be3906be77ef919074e420f841fc20",
+        "version" : "0.2.9"
       }
     },
     {
